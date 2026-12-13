@@ -1,5 +1,5 @@
 // 앱의 뼈대: 로그인 확인 → 여행 고르기 → 하단 탭 5개
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Toaster, toast } from 'sonner'
 import { CalendarDays, Ellipsis, Map as MapIcon, Sun, Ticket, type LucideIcon } from 'lucide-react'
@@ -7,7 +7,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import { db, useActiveTrip } from './lib/db'
 import { api } from './lib/api'
 import { startSync, syncNow, useSyncState } from './lib/sync'
-import { useBackHandler } from './lib/back'
+import { pushBack } from './lib/back'
 import { TripProvider } from './lib/trip'
 import type { Member, Place, Plan } from './lib/types'
 import { AuthGate, Login, Splash } from './components/Auth'
@@ -68,8 +68,19 @@ function Main({ info }: { info: MeInfo }) {
     startSync()
   }, [])
 
-  // 다른 탭에서 뒤로가기를 누르면 "오늘"로
-  useBackHandler(tab !== 'today', () => setTab('today'))
+  // 화면을 옮길 때마다 뒤로가기 한 칸: 누르면 바로 직전 화면(탭·날짜)으로
+  const view = useRef({ tab, planFocus })
+  view.current = { tab, planFocus }
+  const move = (t: Tab, focus: string | undefined) => {
+    const prev = view.current
+    if (prev.tab === t && prev.planFocus === focus) return
+    pushBack(() => {
+      setPlanFocus(prev.planFocus)
+      setTab(prev.tab)
+    })
+    setPlanFocus(focus)
+    setTab(t)
+  }
 
   // 공유로 들어온 장소 → "가고 싶은 곳"에 추가하는 창 열기
   useEffect(() => {
@@ -94,10 +105,7 @@ function Main({ info }: { info: MeInfo }) {
   if (loading) return <Splash />
   if (!trip) return <Welcome info={info} />
 
-  const go = (t: Tab, date?: string) => {
-    if (date !== undefined) setPlanFocus(date)
-    setTab(t)
-  }
+  const go = (t: Tab, date?: string) => move(t, date !== undefined ? date : view.current.planFocus)
 
   return (
     <TripProvider trip={trip} members={info.members} me={info.me}>
@@ -114,10 +122,7 @@ function Main({ info }: { info: MeInfo }) {
             {TABS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
-                onClick={() => {
-                  if (id === 'plans') setPlanFocus(undefined)
-                  setTab(id)
-                }}
+                onClick={() => move(id, id === 'plans' ? undefined : view.current.planFocus)}
                 className={cx('flex h-[60px] flex-1 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold', tab === id ? 'text-accent' : 'text-faint')}
               >
                 <span className={cx('grid h-7 w-14 place-items-center rounded-full transition-colors', tab === id && 'bg-accent-soft')}>

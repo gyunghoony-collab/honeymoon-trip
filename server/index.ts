@@ -293,6 +293,9 @@ app.get('/api/places', async (c) => {
 
 // ── 환율 (6시간마다 갱신) ─────────────────────────────────
 const fxCache = new Map<string, { at: number; rates: Record<string, number> }>()
+// 지도 키 (Railway 변수 CARTO_KEY). 지도 그림 주소에 붙어 폰에서 보이는 공개용 값이라 로그인한 사람에게 알려 줌
+app.get('/api/config', (c) => c.json({ cartoKey: process.env.CARTO_KEY || null }))
+
 app.get('/api/fx', async (c) => {
   const base = (c.req.query('base') || 'EUR').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3)
   const hit = fxCache.get(base)

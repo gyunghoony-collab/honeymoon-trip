@@ -7,6 +7,7 @@ import { SLOT_LABEL, longDate, prettyTime, shortDate, sortMinutes } from '../lib
 import { BOOKING_TYPES, PLAN_CATS, directionsUrl } from '../lib/labels'
 import { cityCenter } from '../lib/live'
 import { useTrip } from '../lib/trip'
+import { useBackSteps } from '../lib/back'
 import type { Item, Place, Plan, PlanCategory, Slot } from '../lib/types'
 import { Header } from '../components/Header'
 import { PlacePicker } from '../components/PlacePicker'
@@ -66,6 +67,13 @@ export function PlansScreen({ focus }: { focus?: string }) {
     if (lastSel && (lastSel === WISH || days.includes(lastSel))) return lastSel
     return phase === 'during' ? today : (days[0] ?? WISH)
   })
+  const step = useBackSteps()
+  const pick = (d: string) => {
+    if (d === sel) return
+    const prev = sel
+    step(() => setSel(prev))
+    setSel(d)
+  }
   useEffect(() => {
     lastSel = sel
   }, [sel])
@@ -112,7 +120,7 @@ export function PlansScreen({ focus }: { focus?: string }) {
             <button
               key={d}
               data-on={on ? '1' : '0'}
-              onClick={() => setSel(d)}
+              onClick={() => pick(d)}
               className={cx(
                 'press relative flex w-[68px] shrink-0 flex-col items-center rounded-2xl border py-2',
                 on ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-card',
@@ -128,7 +136,7 @@ export function PlansScreen({ focus }: { focus?: string }) {
         })}
         <button
           data-on={sel === WISH ? '1' : '0'}
-          onClick={() => setSel(WISH)}
+          onClick={() => pick(WISH)}
           className={cx(
             'press flex w-[78px] shrink-0 flex-col items-center justify-center rounded-2xl border py-2',
             sel === WISH ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-card',

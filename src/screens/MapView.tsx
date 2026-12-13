@@ -10,6 +10,7 @@ import { DAY_COLORS, directionsUrl } from '../lib/labels'
 import { useTrip } from '../lib/trip'
 import type { Item } from '../lib/types'
 import { Header } from '../components/Header'
+import { useTiles } from '../lib/tiles'
 import { Btn, Chips, Sheet } from '../components/ui'
 import { PlanSheet, sortPlans, whenLabel, type PlanEdit } from './Plans'
 import { AutoPlacesSheet, usePlacesToFind } from '../components/AutoPlaces'
@@ -18,6 +19,7 @@ type Pin = { item: Item<'plan'>; n: number; color: string; lat: number; lng: num
 let lastFilter: string | undefined
 
 export function MapScreen() {
+  const tiles = useTiles()
   const { tripId, days, today, phase, dayNo } = useTrip()
   const plans = useItems('plan', tripId)
   const [filter, setFilter] = useState<string>(() => lastFilter ?? (phase === 'during' ? today : 'all'))
@@ -81,13 +83,7 @@ export function MapScreen() {
       </div>
       <div className="relative isolate min-h-0 flex-1">
         <MapContainer center={[45.46, 9.19]} zoom={5} zoomControl={false} className="h-full w-full" attributionControl>
-          <TileLayer
-            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-            subdomains="abcd"
-            crossOrigin="anonymous"
-            maxZoom={20}
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>'
-          />
+          <TileLayer key={tiles.url} url={tiles.url} subdomains={tiles.subdomains} crossOrigin="anonymous" maxZoom={tiles.maxZoom} attribution={tiles.attribution} />
           {lines.map((l, i) => (
             <Polyline key={i} positions={l.pts} pathOptions={{ color: l.color, weight: 3, opacity: 0.7, dashArray: '6 6' }} />
           ))}

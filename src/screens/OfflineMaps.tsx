@@ -5,10 +5,11 @@ import { toast } from 'sonner'
 import { Check, Download, LoaderCircle } from 'lucide-react'
 import { api } from '../lib/api'
 import { useTrip } from '../lib/trip'
+import { useTiles, type Tiles } from '../lib/tiles'
 import type { Place } from '../lib/types'
 import { Card, Progress, SubPage, cx } from '../components/ui'
 
-const KEY = 'hm-offline-maps'
+const KEY = 'hm-offline-maps-v2' // 키 없이 받았던 예전 기록(워터마크 그림)은 버림
 type Saved = Record<string, { at: number; tiles: number }>
 const load = (): Saved => {
   try {
@@ -19,10 +20,6 @@ const load = (): Saved => {
 }
 
 const retina = typeof devicePixelRatio !== 'undefined' && devicePixelRatio > 1
-function tileUrl(z: number, x: number, y: number) {
-  const s = 'abcd'[Math.abs(x + y) % 4] // Leaflet과 같은 규칙으로 서버를 골라야 같은 주소로 저장됨
-  return `https://${s}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${x}/${y}${retina ? '@2x' : ''}.png`
-}
 const lon2x = (lon: number, z: number) => Math.floor(((lon + 180) / 360) * 2 ** z)
 const lat2y = (lat: number, z: number) => {
   const r = (lat * Math.PI) / 180
@@ -30,7 +27,7 @@ const lat2y = (lat: number, z: number) => {
 }
 
 /** 도시 중심에서 반경 km 안의 조각 목록 (확대 12~16단계, 중심 1.2km는 17단계까지) */
-function tilesFor(lat: number, lng: number, km: number) {
+function tilesFor(lat: number, lng: number, km: number, tileUrl: Tiles['tileUrl']) {
   const urls: string[] = []
   const dLat = km / 111
   const dLng = km / (111 * Math.cos((lat * Math.PI) / 180))
@@ -38,7 +35,7 @@ function tilesFor(lat: number, lng: number, km: number) {
     const k = z === 17 ? 1.2 / km : 1
     const x0 = lon2x(lng - dLng * k, z), x1 = lon2x(lng + dLng * k, z)
     const y0 = lat2y(lat + dLat * k, z), y1 = lat2y(lat - dLat * k, z)
-    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.push(tileUrl(z, x, y))
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.push(tileUrl(z, x, y, retina))
   }
   return urls
 }
@@ -46,6 +43,7 @@ const radiusOf = (city: string) => (/파리|paris/i.test(city) ? 4.5 : /베니�
 
 export function OfflineMapsPage({ onClose }: { onClose: () => void }) {
   const { trip } = useTrip()
+  const tiles = useTiles()
   const cities = trip.data.cities ?? []
   const [saved, setSaved] = useState<Saved>(load)
   const [busy, setBusy] = useState<{ city: string; done: number; total: number } | null>(null)
@@ -57,7 +55,7 @@ export function OfflineMapsPage({ onClose }: { onClose: () => void }) {
       const r = await api<{ places: Place[] }>(`/api/places?q=${encodeURIComponent(city)}`)
       const c = r.places.find((p) => p.lat != null)
       if (!c) throw new Error(`${city} 위치를 찾지 못했어요`)
-      const urls = tilesFor(c.lat!, c.lng!, radiusOf(city))
+      const urls = tilesFor(c.lat!, c.lng!, radiusOf(city), tiles.tileUrl)
       setBusy({ city, done: 0, total: urls.length })
       let ok = 0
       let i = 0
@@ -89,6 +87,12 @@ export function OfflineMapsPage({ onClose }: { onClose: () => void }) {
       <p className="mb-4 text-[14px] leading-snug text-sub">
         <b className="text-ink">Wi-Fi에서</b> 받아 두면 인터넷이 없어도 시내 지도가 보여요. 도시당 약 10~25MB, 1~2분 걸려요. 출발 전에 호텔이나 집 Wi-Fi에서 받아 두세요.
       </p>
+      {!tiles.canPrefetch && (
+        <div className="mb-4 rounded-[20px] bg-warn-soft p-4 text-[14px] leading-snug text-warn">
+          <b className="block text-[15px]">지금은 미리 받기를 쓸 수 없어요</b>
+          지도 회사(CARTO) 규칙이 바뀌어 지도 키가 필요해졌어요. 키를 넣기 전까지는 OpenStreetMap 지도를 쓰고, <b>한 번 본 지역만</b> 자동으로 보관돼요. 출발 전에 Wi-Fi에서 가는 곳 지도를 한 번씩 확대해 둘러보면 그 부분은 인터넷 없이도 보여요.
+        </div>
+      )}
       {!cities.length && <p className="text-sub">여행 설정에서 가는 도시를 먼저 넣어 주세요.</p>}
       <div className="space-y-2">
         {cities.map((city) => {
@@ -108,7 +112,7 @@ export function OfflineMapsPage({ onClose }: { onClose: () => void }) {
                   </span>
                 </div>
                 <button
-                  disabled={!!busy}
+                  disabled={!!busy || !tiles.canPrefetch}
                   onClick={() => download(city)}
                   className={cx(
                     'press flex h-10 items-center gap-1.5 rounded-2xl px-4 text-[14px] font-semibold disabled:opacity-50',
@@ -124,7 +128,7 @@ export function OfflineMapsPage({ onClose }: { onClose: () => void }) {
           )
         })}
       </div>
-      <p className="mt-5 text-[12px] leading-snug text-faint">지도 그림: © OpenStreetMap 기여자 · © CARTO. 한 번 본 지역도 자동으로 보관돼요.</p>
+      <p className="mt-5 text-[12px] leading-snug text-faint">지도 그림: © OpenStreetMap 기여자{tiles.canPrefetch ? ' · © CARTO' : ''}. 한 번 본 지역도 자동으로 보관돼요.</p>
     </SubPage>
   )
 }

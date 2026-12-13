@@ -48,7 +48,7 @@ export default defineConfig({
         runtimeCaching: [
           {
             // 한 번 본 지도 조각은 오프라인에서도 보이게
-            urlPattern: /^https:\/\/[a-d]\.basemaps\.cartocdn\.com\/.*/,
+            urlPattern: /^https:\/\/([a-d]\.basemaps\.cartocdn\.com|tile\.openstreetmap\.org)\/.*/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'map-tiles',
