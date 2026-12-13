@@ -1,0 +1,92 @@
+export type MemberId = 'a' | 'b'
+export type Member = { id: MemberId; name: string }
+
+export type Place = { name: string; address?: string; lat?: number; lng?: number; url?: string }
+
+export type Trip = {
+  name: string
+  start: string // YYYY-MM-DD
+  end: string
+  cities: string[]
+  /** 날짜별 머무는 도시 { '2027-01-25': '밀라노' } */
+  dayCities: Record<string, string>
+  currency: string // 현지 통화 (EUR)
+  homeCurrency: string // KRW
+  memo?: string
+}
+
+export type PlanCategory =
+  | 'sight' | 'food' | 'cafe' | 'shop' | 'stay' | 'flight' | 'train' | 'bus' | 'taxi' | 'walk' | 'rest' | 'etc'
+export type Slot = '' | 'am' | 'pm' | 'eve'
+
+export type Plan = {
+  date: string // '' = 아직 날짜 안 정한 "가고 싶은 곳"
+  time: string // HH:mm, '' = 시간 미정
+  endTime?: string
+  slot?: Slot // 시간 대신 오전/오후/저녁으로만 정할 때
+  title: string
+  category: PlanCategory
+  place?: Place | null
+  memo?: string
+  order?: number
+  done?: boolean
+  bookingId?: string
+}
+
+export type BookingType = 'flight' | 'train' | 'hotel' | 'tour' | 'ticket' | 'restaurant' | 'bus' | 'car' | 'insurance' | 'etc'
+export type Booking = {
+  type: BookingType
+  title: string
+  date: string
+  endDate?: string
+  time?: string
+  endTime?: string
+  code?: string // 예약번호
+  place?: Place | null
+  memo?: string
+  files?: string[]
+  price?: number
+  currency?: string
+  payAtPlace?: string // 현장 결제 메모 (예: 도시세 20유로)
+}
+
+export type Pack = { name: string; category: string; owner: MemberId | 'both'; done: boolean; toBuy?: boolean; bag?: string }
+
+export type Look = { top?: string; bottom?: string; shoes?: string; acc?: string }
+export type Outfit = { date: string; title?: string; a: Look; b: Look; memo?: string; photos?: string[] }
+
+export type Expense = {
+  date: string
+  title: string
+  amount: number
+  currency: string
+  category: 'food' | 'cafe' | 'shop' | 'move' | 'stay' | 'ticket' | 'etc'
+  paidBy: MemberId | 'together'
+  method: 'card' | 'cash'
+  /** 입력 시점 환율로 계산한 원화 */
+  krw?: number
+}
+
+export type Note = { title: string; body: string; pinned?: boolean; kind?: 'note' | 'contact' }
+
+export type KindMap = {
+  trip: Trip
+  plan: Plan
+  booking: Booking
+  pack: Pack
+  outfit: Outfit
+  expense: Expense
+  note: Note
+}
+export type Kind = keyof KindMap
+
+export type Item<K extends Kind = Kind> = {
+  id: string
+  tripId: string
+  kind: K
+  data: KindMap[K]
+  rev?: number
+  updatedAt?: number
+  updatedBy?: string
+  deleted?: boolean
+}

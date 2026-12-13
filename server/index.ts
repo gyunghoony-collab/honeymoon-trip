@@ -1,0 +1,323 @@
+// 신혼여행 앱 서버 (Railway에서 실행). 화면 파일 제공 + 동기화 API + 사진 보관.
+import { Hono, type Context } from 'hono'
+import { serve } from '@hono/node-server'
+import { serveStatic } from '@hono/node-server/serve-static'
+import { getConnInfo } from '@hono/node-server/conninfo'
+import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
+import { streamSSE } from 'hono/streaming'
+import { secureHeaders } from 'hono/secure-headers'
+import { compress } from 'hono/compress'
+import { readFileSync, existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { z } from 'zod'
+import { db, applyChanges, currentRev, itemsSince, getMeta } from './db.ts'
+import {
+  SESSION_COOKIE, SESSION_DAYS, allowAttempt, authMeta, changePassword, checkPassword, createSession,
+  deleteSession, members, sessionMember, setupAuth, updateNames, type Member,
+} from './auth.ts'
+import { importLegacy } from './legacy.ts'
+
+const PROD = process.env.NODE_ENV === 'production'
+const DIST = join(process.cwd(), 'dist')
+const app = new Hono<{ Variables: { member: Member } }>()
+
+app.use('*', secureHeaders({ crossOriginEmbedderPolicy: false, crossOriginResourcePolicy: false, contentSecurityPolicy: undefined }))
+app.use('/api/*', compress())
+
+// 다른 사이트에서 몰래 요청을 보내는 공격(CSRF) 방지: 쓰기 요청엔 우리 앱만 붙이는 머리표가 있어야 함
+app.use('/api/*', async (c, next) => {
+  if (c.req.method !== 'GET' && c.req.method !== 'HEAD' && c.req.header('x-hm') !== '1') return c.json({ error: 'bad request' }, 400)
+  await next()
+})
+
+const ip = (c: Context) => c.req.header('x-forwarded-for')?.split(',')[0].trim() || getConnInfo(c).remote.address || '?'
+const cookieOpts = { httpOnly: true, secure: PROD, sameSite: 'Lax' as const, path: '/', maxAge: SESSION_DAYS * 86400 }
+
+// ── 로그인 ────────────────────────────────────────────────
+app.get('/api/status', (c) => c.json({ setup: Boolean(authMeta()), members: members(), needsCode: Boolean(process.env.SETUP_CODE) }))
+
+app.post('/api/setup', async (c) => {
+  if (authMeta()) return c.json({ error: '이미 설정되어 있습니다.' }, 409)
+  if (!allowAttempt(ip(c))) return c.json({ error: '잠시 후 다시 시도해 주세요.' }, 429)
+  const body = z
+    .object({ names: z.tuple([z.string().trim().min(1).max(20), z.string().trim().min(1).max(20)]), password: z.string().min(4).max(100), me: z.enum(['a', 'b']), code: z.string().optional() })
+    .safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: '입력값을 확인해 주세요.' }, 400)
+  if (process.env.SETUP_CODE && body.data.code?.trim() !== process.env.SETUP_CODE) return c.json({ error: '시작 코드가 맞지 않습니다.' }, 403)
+  setupAuth(body.data.names, body.data.password)
+  setCookie(c, SESSION_COOKIE, createSession(body.data.me), cookieOpts)
+  return c.json({ ok: true })
+})
+
+app.post('/api/login', async (c) => {
+  if (!allowAttempt(ip(c))) return c.json({ error: '시도가 너무 많아요. 15분 뒤에 다시 해 주세요.' }, 429)
+  const body = z.object({ member: z.enum(['a', 'b']), password: z.string() }).safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: '입력값을 확인해 주세요.' }, 400)
+  if (!checkPassword(body.data.password)) return c.json({ error: '비밀번호가 맞지 않습니다.' }, 401)
+  setCookie(c, SESSION_COOKIE, createSession(body.data.member), cookieOpts)
+  return c.json({ ok: true })
+})
+
+// 여기부터는 로그인한 사람만
+app.use('/api/*', async (c, next) => {
+  const open = ['/api/status', '/api/setup', '/api/login', '/api/health']
+  if (open.includes(c.req.path)) return next()
+  const m = sessionMember(getCookie(c, SESSION_COOKIE))
+  if (!m) return c.json({ error: 'login required' }, 401)
+  c.set('member', m)
+  await next()
+})
+
+app.get('/api/health', (c) => c.json({ ok: true }))
+app.get('/api/me', (c) => c.json({ me: c.get('member'), members: members(), legacyImported: Boolean(getMeta('legacyImported')) }))
+
+app.post('/api/logout', (c) => {
+  deleteSession(getCookie(c, SESSION_COOKIE))
+  deleteCookie(c, SESSION_COOKIE, { path: '/' })
+  return c.json({ ok: true })
+})
+
+app.post('/api/password', async (c) => {
+  const body = z.object({ current: z.string(), next: z.string().min(4).max(100) }).safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: '새 비밀번호는 4자 이상으로 해 주세요.' }, 400)
+  if (!checkPassword(body.data.current)) return c.json({ error: '지금 비밀번호가 맞지 않습니다.' }, 401)
+  changePassword(body.data.next)
+  setCookie(c, SESSION_COOKIE, createSession(c.get('member').id), cookieOpts)
+  return c.json({ ok: true })
+})
+
+app.post('/api/names', async (c) => {
+  const body = z.object({ names: z.tuple([z.string().trim().min(1).max(20), z.string().trim().min(1).max(20)]) }).safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: '이름을 확인해 주세요.' }, 400)
+  updateNames(body.data.names)
+  broadcast('members')
+  return c.json({ ok: true, members: members() })
+})
+
+// ── 동기화 ────────────────────────────────────────────────
+const listeners = new Set<(event: string, data: string) => void>()
+function broadcast(event: string, data = '') {
+  for (const fn of listeners) fn(event, data)
+}
+
+app.get('/api/sync', (c) => {
+  const since = Number(c.req.query('since') || 0)
+  const items = itemsSince(Number.isFinite(since) ? since : 0)
+  const rev = items.length ? items[items.length - 1].rev : currentRev()
+  return c.json({ items, rev, more: items.length === 2000 })
+})
+
+const changeSchema = z.object({
+  id: z.string().min(1).max(80),
+  tripId: z.string().min(1).max(80),
+  kind: z.string().min(1).max(20),
+  data: z.record(z.string(), z.unknown()),
+  deleted: z.boolean().optional(),
+  restore: z.boolean().optional(),
+  fields: z.array(z.string()).optional(),
+})
+app.post('/api/push', async (c) => {
+  const body = z.object({ changes: z.array(changeSchema).max(500) }).safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: 'invalid' }, 400)
+  const rev = applyChanges(body.data.changes, c.get('member').id)
+  broadcast('rev', String(rev))
+  return c.json({ rev })
+})
+
+app.get('/api/events', (c) =>
+  streamSSE(c, async (stream) => {
+    let alive = true
+    const fn = (event: string, data: string) => void stream.writeSSE({ event, data }).catch(() => {})
+    listeners.add(fn)
+    stream.onAbort(() => {
+      alive = false
+      listeners.delete(fn)
+    })
+    await stream.writeSSE({ event: 'hello', data: String(currentRev()) })
+    while (alive) {
+      await stream.sleep(25_000)
+      if (alive) await stream.writeSSE({ event: 'ping', data: '' }).catch(() => (alive = false))
+    }
+    listeners.delete(fn)
+  }),
+)
+
+// ── 사진·파일 ─────────────────────────────────────────────
+const MAX_FILE = 12 * 1024 * 1024
+app.put('/api/files/:id', async (c) => {
+  const id = c.req.param('id')
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(id)) return c.json({ error: 'bad id' }, 400)
+  const mime = (c.req.header('content-type') || 'application/octet-stream').split(';')[0]
+  if (!/^(image\/(jpeg|png|webp|gif)|application\/pdf)$/.test(mime)) return c.json({ error: '사진 또는 PDF만 올릴 수 있어요.' }, 415)
+  const buf = Buffer.from(await c.req.arrayBuffer())
+  if (!buf.length || buf.length > MAX_FILE) return c.json({ error: '파일이 너무 큽니다 (최대 12MB).' }, 413)
+  db.prepare('INSERT INTO files(id, mime, size, created_at, data) VALUES(?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING').run(id, mime, buf.length, Date.now(), buf)
+  return c.json({ ok: true })
+})
+app.get('/api/files/:id', (c) => {
+  const row = db.prepare('SELECT mime, data FROM files WHERE id = ?').get(c.req.param('id')) as { mime: string; data: Uint8Array } | undefined
+  if (!row) return c.json({ error: 'not found' }, 404)
+  return c.body(Buffer.from(row.data), 200, { 'content-type': row.mime, 'cache-control': 'private, max-age=31536000, immutable' })
+})
+
+// ── 장소 찾기 (구글맵 공유 링크 해석 + 이름 검색) ─────────────
+type Place = { name: string; address?: string; lat?: number; lng?: number; url?: string }
+const UA = { 'user-agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Mobile Safari/537.36', 'accept-language': 'ko,en;q=0.8' }
+
+async function photon(q: string, limit = 8): Promise<Place[]> {
+  const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${limit}`, { headers: { 'user-agent': 'honeymoon-trip-app' } })
+  if (!r.ok) return []
+  const j = (await r.json()) as { features: Array<{ geometry: { coordinates: [number, number] }; properties: Record<string, string> }> }
+  return j.features.map((f) => {
+    const p = f.properties
+    const street = [p.street, p.housenumber].filter(Boolean).join(' ')
+    return {
+      name: p.name || street || p.city || q,
+      address: [street, p.city || p.town || p.village, p.country].filter(Boolean).filter((x) => x !== p.name).join(', '),
+      lat: f.geometry.coordinates[1],
+      lng: f.geometry.coordinates[0],
+    }
+  })
+}
+
+function parseGoogleUrl(u: string): Partial<Place> {
+  let url = u
+  try {
+    const parsed = new URL(u)
+    if (parsed.hostname.startsWith('consent.')) url = parsed.searchParams.get('continue') || u
+  } catch {}
+  const out: Partial<Place> = {}
+  const name = /\/maps\/place\/([^/@?]+)/.exec(url)
+  if (name) out.name = decodeURIComponent(name[1].replace(/\+/g, ' '))
+  const precise = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(url)
+  const at = /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(url)
+  const m = precise || at
+  if (m) {
+    out.lat = Number(m[1])
+    out.lng = Number(m[2])
+  }
+  try {
+    const q = new URL(url).searchParams.get('q') || new URL(url).searchParams.get('query')
+    if (q) {
+      const ll = /^(-?\d+\.\d+),\s*(-?\d+\.\d+)$/.exec(q)
+      if (ll && out.lat == null) {
+        out.lat = Number(ll[1])
+        out.lng = Number(ll[2])
+      } else if (!ll && !out.name) out.name = q
+    }
+  } catch {}
+  return out
+}
+
+app.post('/api/resolve', async (c) => {
+  const body = z.object({ text: z.string().max(2000) }).safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: 'invalid' }, 400)
+  const text = body.data.text.trim()
+  const link = /https?:\/\/\S+/.exec(text)?.[0]
+  // 구글맵 "공유" 텍스트는 보통 "장소 이름\n주소\n링크" 형태
+  const lines = text.replace(link ?? '', '').split('\n').map((s) => s.trim()).filter(Boolean)
+  let place: Partial<Place> = {}
+  if (link) {
+    try {
+      const r = await fetch(link, { redirect: 'follow', headers: UA, signal: AbortSignal.timeout(8000) })
+      place = parseGoogleUrl(r.url)
+      if (place.lat == null) {
+        // 링크가 짧은 주소로만 끝났다면 본문 안의 좌표를 찾아봄
+        const html = await r.text()
+        const m = /\[null,null,(-?\d+\.\d+),(-?\d+\.\d+)\]/.exec(html) || /center=(-?\d+\.\d+)%2C(-?\d+\.\d+)/.exec(html)
+        if (m) {
+          place.lat = Number(m[1])
+          place.lng = Number(m[2])
+        }
+      }
+    } catch {}
+    place.url = link
+  }
+  if (lines[0] && !place.name) place.name = lines[0]
+  if (lines[1] && !place.address) place.address = lines[1]
+  if (place.name && place.lat == null) {
+    const hit = (await photon([place.name, place.address].filter(Boolean).join(' '), 1).catch(() => []))[0]
+    if (hit) {
+      place.lat = hit.lat
+      place.lng = hit.lng
+      place.address ||= hit.address
+    }
+  }
+  if (!place.name && !link) return c.json({ error: '장소를 찾지 못했어요.' }, 404)
+  return c.json({ place: { name: place.name || '공유한 장소', ...place } })
+})
+
+app.get('/api/places', async (c) => {
+  const q = (c.req.query('q') || '').trim()
+  if (q.length < 2) return c.json({ places: [] })
+  return c.json({ places: await photon(q).catch(() => []) })
+})
+
+// ── 환율 (6시간마다 갱신) ─────────────────────────────────
+const fxCache = new Map<string, { at: number; rates: Record<string, number> }>()
+app.get('/api/fx', async (c) => {
+  const base = (c.req.query('base') || 'EUR').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3)
+  const hit = fxCache.get(base)
+  if (hit && Date.now() - hit.at < 6 * 3600_000) return c.json({ base, ...hit })
+  try {
+    const r = await fetch(`https://open.er-api.com/v6/latest/${base}`, { signal: AbortSignal.timeout(8000) })
+    const j = (await r.json()) as { rates?: Record<string, number> }
+    if (!j.rates) throw new Error('no rates')
+    const entry = { at: Date.now(), rates: j.rates }
+    fxCache.set(base, entry)
+    return c.json({ base, ...entry })
+  } catch {
+    if (hit) return c.json({ base, ...hit })
+    return c.json({ error: '환율을 불러오지 못했어요.' }, 502)
+  }
+})
+
+// ── 백업·가져오기 ─────────────────────────────────────────
+app.get('/api/export', (c) => {
+  const items = db.prepare('SELECT id, trip_id AS tripId, kind, data, deleted FROM items WHERE deleted = 0').all() as any[]
+  const files = db.prepare('SELECT id, mime, data FROM files').all() as Array<{ id: string; mime: string; data: Uint8Array }>
+  const payload = {
+    app: 'honeymoon-trip',
+    exportedAt: new Date().toISOString(),
+    items: items.map((i) => ({ ...i, data: JSON.parse(i.data) })),
+    files: files.map((f) => ({ id: f.id, mime: f.mime, base64: Buffer.from(f.data).toString('base64') })),
+  }
+  const date = new Date().toISOString().slice(0, 10)
+  return c.body(JSON.stringify(payload), 200, {
+    'content-type': 'application/json',
+    'content-disposition': `attachment; filename="honeymoon-backup-${date}.json"`,
+  })
+})
+
+app.post('/api/import-legacy', async (c) => {
+  try {
+    const result = await importLegacy(c.get('member').id)
+    if (result.ok) broadcast('rev', String(currentRev()))
+    return c.json(result, result.ok ? 200 : 409)
+  } catch (e) {
+    console.error(e)
+    return c.json({ ok: false, message: '가져오는 중 문제가 생겼습니다.' }, 500)
+  }
+})
+
+app.all('/api/*', (c) => c.json({ error: 'not found' }, 404))
+
+// ── 화면 파일 ─────────────────────────────────────────────
+app.use('/assets/*', async (c, next) => {
+  await next()
+  c.header('cache-control', 'public, max-age=31536000, immutable')
+})
+app.use('*', async (c, next) => {
+  await next()
+  if (/\/(sw\.js|workbox-[^/]+\.js|manifest\.webmanifest|index\.html)$/.test(c.req.path) || c.req.path === '/')
+    c.header('cache-control', 'no-cache')
+})
+app.use('*', serveStatic({ root: './dist' }))
+const indexHtml = () => (existsSync(join(DIST, 'index.html')) ? readFileSync(join(DIST, 'index.html'), 'utf8') : 'build first')
+app.get('*', (c) => {
+  c.header('cache-control', 'no-cache')
+  return c.html(indexHtml())
+})
+
+const port = Number(process.env.PORT || 8787)
+serve({ fetch: app.fetch, port }, (info) => console.log(`honeymoon-trip server on :${info.port}`))
