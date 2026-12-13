@@ -38,7 +38,7 @@ function PickerBody({ onClose, onPick, initial, bias }: { onClose: () => void; o
         const res = await fetch(`/api/places?q=${encodeURIComponent(q.trim())}${b}`, { signal: ctrl.signal, credentials: 'same-origin' })
         const j = (await res.json()) as { places: Place[] }
         setResults(j.places ?? [])
-        if (!j.places?.length) setError('검색 결과가 없어요. 영어나 현지 이름으로도 찾아 보세요.')
+        if (!j.places?.length) setError('검색 결과가 없어요. 영어나 현지 이름(예: Uffizi)으로도 찾아 보세요.')
       } catch {
         /* 취소됨 */
       } finally {

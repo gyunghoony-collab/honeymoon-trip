@@ -237,7 +237,8 @@ app.post('/api/resolve', async (c) => {
   if (lines[0] && !place.name) place.name = lines[0]
   if (lines[1] && !place.address) place.address = lines[1]
   if (place.name && place.lat == null) {
-    const hit = (await photon([place.name, place.address].filter(Boolean).join(' '), 1).catch(() => []))[0]
+    const q = [place.name, place.address].filter(Boolean).join(' ')
+    const hit = (HANGUL.test(q) ? await nominatim(place.name, 1).catch(() => []) : await photon(q, 1).catch(() => []))[0]
     if (hit) {
       place.lat = hit.lat
       place.lng = hit.lng
@@ -248,12 +249,31 @@ app.post('/api/resolve', async (c) => {
   return c.json({ place: { name: place.name || '공유한 장소', ...place } })
 })
 
+// 한국어 이름(예: 우피치 미술관)은 Photon이 못 찾아서 Nominatim(OSM, 한국어 이름 포함)으로 한 번 더 찾습니다.
+async function nominatim(q: string, limit = 8): Promise<Place[]> {
+  const r = await fetch(
+    `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=${limit}&accept-language=ko,en`,
+    { headers: { 'user-agent': 'honeymoon-trip-app' }, signal: AbortSignal.timeout(8000) },
+  )
+  if (!r.ok) return []
+  const j = (await r.json()) as Array<{ lat: string; lon: string; name?: string; display_name: string }>
+  return j.map((x) => {
+    const parts = x.display_name.split(', ')
+    const name = x.name || parts[0]
+    return { name, address: parts.filter((p) => p !== name).slice(0, 4).join(', '), lat: Number(x.lat), lng: Number(x.lon) }
+  })
+}
+const HANGUL = /[\uac00-\ud7a3]/
+
 app.get('/api/places', async (c) => {
   const q = (c.req.query('q') || '').trim()
   if (q.length < 2) return c.json({ places: [] })
   const lat = Number(c.req.query('lat')), lon = Number(c.req.query('lon'))
   const near = Number.isFinite(lat) && Number.isFinite(lon) && c.req.query('lat') ? { lat, lon } : undefined
-  return c.json({ places: await photon(q, 8, near).catch(() => []) })
+  let places = HANGUL.test(q) ? [] : await photon(q, 8, near).catch(() => [])
+  if (!places.length) places = await nominatim(q).catch(() => [])
+  if (!places.length && HANGUL.test(q)) places = await photon(q, 8, near).catch(() => [])
+  return c.json({ places })
 })
 
 // ── 환율 (6시간마다 갱신) ─────────────────────────────────
