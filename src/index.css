@@ -66,6 +66,7 @@
   --shadow-card: var(--shadow);
 }
 
+@layer base {
 html,
 body,
 #root {
@@ -130,6 +131,7 @@ textarea.field {
 .press:active {
   transform: scale(0.97);
   opacity: 0.85;
+}
 }
 .leaflet-container {
   font-family: var(--font-sans);

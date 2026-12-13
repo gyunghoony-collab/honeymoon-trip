@@ -1,0 +1,215 @@
+// 지도: 일차별 색깔 번호 핀과 이동 순서 선. 핀을 누르면 아래에 카드 → 구글맵 길찾기
+import { useEffect, useMemo, useState } from 'react'
+import L from 'leaflet'
+import { MapContainer, Marker, Polyline, TileLayer, CircleMarker, useMap } from 'react-leaflet'
+import { LocateFixed, MapPinOff, Navigation, Pencil, X } from 'lucide-react'
+import { toast } from 'sonner'
+import { useItems } from '../lib/db'
+import { shortDate } from '../lib/dates'
+import { DAY_COLORS, directionsUrl } from '../lib/labels'
+import { useTrip } from '../lib/trip'
+import type { Item } from '../lib/types'
+import { Header } from '../components/Header'
+import { Chips, Sheet } from '../components/ui'
+import { PlanSheet, sortPlans, whenLabel, type PlanEdit } from './Plans'
+
+type Pin = { item: Item<'plan'>; n: number; color: string; lat: number; lng: number }
+let lastFilter: string | undefined
+
+export function MapScreen() {
+  const { tripId, days, today, phase, dayNo } = useTrip()
+  const plans = useItems('plan', tripId)
+  const [filter, setFilter] = useState<string>(() => lastFilter ?? (phase === 'during' ? today : 'all'))
+  useEffect(() => {
+    lastFilter = filter
+  }, [filter])
+  const [sel, setSel] = useState<Pin | null>(null)
+  const [edit, setEdit] = useState<PlanEdit | null>(null)
+  const [me, setMe] = useState<[number, number] | null>(null)
+
+  const colorOf = (date: string) => (date ? DAY_COLORS[(dayNo(date) - 1 + DAY_COLORS.length) % DAY_COLORS.length] : '#7a6d5e')
+
+  const [missingOpen, setMissingOpen] = useState(false)
+  const { pins, lines, noPlace } = useMemo(() => {
+    const pins: Pin[] = []
+    const lines: Array<{ color: string; pts: [number, number][] }> = []
+    const noPlace: Item<'plan'>[] = []
+    const groups = filter === 'all' ? [...days, ''] : [filter === 'wish' ? '' : filter]
+    for (const d of groups) {
+      const list = sortPlans((plans ?? []).filter((p) => p.data.date === d))
+      const pts: [number, number][] = []
+      let n = 0
+      for (const p of list) {
+        const pl = p.data.place
+        if (pl?.lat == null || pl?.lng == null) {
+          if (pl?.name && !['flight', 'train', 'bus', 'taxi'].includes(p.data.category)) noPlace.push(p)
+          continue
+        }
+        n++
+        pins.push({ item: p, n, color: colorOf(d), lat: pl.lat, lng: pl.lng })
+        pts.push([pl.lat, pl.lng])
+      }
+      if (d && pts.length > 1) lines.push({ color: colorOf(d), pts })
+    }
+    return { pins, lines, noPlace }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plans, filter, days])
+
+  const locate = () => {
+    if (!navigator.geolocation) return toast.error('위치를 쓸 수 없어요')
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setMe([pos.coords.latitude, pos.coords.longitude]),
+      () => toast.error('위치 권한을 허용해 주세요'),
+      { enableHighAccuracy: true, timeout: 10000 },
+    )
+  }
+
+  const options = [
+    { value: 'all', label: '전체' },
+    ...days.map((d) => ({ value: d, label: `${dayNo(d)}일차` })),
+    { value: 'wish', label: '가고 싶은 곳' },
+  ]
+
+  return (
+    <div className="flex h-full flex-col">
+      <Header title="지도" sub={filter === 'all' ? '모든 일정' : filter === 'wish' ? '날짜 안 정한 곳' : shortDate(filter)} />
+      <div className="shrink-0 px-5 pb-2">
+        <Chips value={filter} options={options} onChange={(v) => (setFilter(v), setSel(null))} scroll />
+      </div>
+      <div className="relative isolate min-h-0 flex-1">
+        <MapContainer center={[45.46, 9.19]} zoom={5} zoomControl={false} className="h-full w-full" attributionControl>
+          <TileLayer
+            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+            subdomains="abcd"
+            maxZoom={20}
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>'
+          />
+          {lines.map((l, i) => (
+            <Polyline key={i} positions={l.pts} pathOptions={{ color: l.color, weight: 3, opacity: 0.7, dashArray: '6 6' }} />
+          ))}
+          {pins.map((p) => (
+            <Marker
+              key={p.item.id}
+              position={[p.lat, p.lng]}
+              icon={pinIcon(p, sel?.item.id === p.item.id)}
+              eventHandlers={{ click: () => setSel(p) }}
+              zIndexOffset={sel?.item.id === p.item.id ? 1000 : 0}
+            />
+          ))}
+          {me && <CircleMarker center={me} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2f7cf6', fillOpacity: 1 }} />}
+          <FitBounds pins={pins} me={me} filter={filter} />
+        </MapContainer>
+
+        <button
+          aria-label="내 위치"
+          onClick={locate}
+          className="press absolute top-3 right-3 z-[500] grid size-11 place-items-center rounded-full bg-card text-sky shadow-card"
+        >
+          <LocateFixed className="size-5" />
+        </button>
+        {noPlace.length > 0 && !sel && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-[500] flex justify-center">
+            <button onClick={() => setMissingOpen(true)} className="press pointer-events-auto flex h-10 items-center gap-1.5 rounded-full bg-card px-4 text-[14px] font-semibold text-ink shadow-card">
+              <MapPinOff className="size-4 text-warn" /> 위치 없는 장소 {noPlace.length}곳 · 찾아 넣기
+            </button>
+          </div>
+        )}
+        {sel && (
+          <div className="absolute inset-x-3 bottom-3 z-[500] mx-auto max-w-xl rounded-[22px] bg-card p-4 shadow-lg fade-up">
+            <div className="flex items-start gap-3">
+              <span className="num-pin shrink-0" style={{ background: sel.color }}>
+                {sel.item.data.date ? sel.n : '♥'}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-semibold text-sub">
+                  {sel.item.data.date ? `${dayNo(sel.item.data.date)}일차 · ${shortDate(sel.item.data.date)}` : '가고 싶은 곳'} {whenLabel(sel.item.data) && `· ${whenLabel(sel.item.data)}`}
+                </p>
+                <p className="truncate text-[17px] font-bold">{sel.item.data.title}</p>
+                {sel.item.data.place?.name !== sel.item.data.title && <p className="truncate text-[14px] text-sub">{sel.item.data.place?.name}</p>}
+              </div>
+              <button aria-label="닫기" onClick={() => setSel(null)} className="grid size-9 place-items-center text-faint">
+                <X className="size-5" />
+              </button>
+            </div>
+            <div className="mt-3 flex gap-2">
+              <a
+                href={directionsUrl(sel.item.data.place!)}
+                target="_blank"
+                rel="noreferrer"
+                className="press flex h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl bg-sky font-semibold text-white"
+              >
+                <Navigation className="size-4" /> 길찾기
+              </a>
+              <button
+                onClick={() => setEdit({ id: sel.item.id, data: sel.item.data })}
+                className="press flex h-11 items-center gap-1.5 rounded-2xl border border-line px-4 font-semibold"
+              >
+                <Pencil className="size-4" /> 일정
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+      <Sheet open={missingOpen} onClose={() => setMissingOpen(false)} title="위치 없는 장소">
+        <p className="mb-3 text-[14px] text-sub">눌러서 장소를 다시 고르면 지도에 핀이 생겨요. 구글맵 링크를 붙여 넣어도 돼요.</p>
+        <ul className="overflow-hidden rounded-2xl bg-card2 ring-1 ring-line">
+          {noPlace.map((p) => (
+            <li key={p.id} className="border-b border-line last:border-0">
+              <button
+                onClick={() => {
+                  setMissingOpen(false)
+                  setEdit({ id: p.id, data: p.data })
+                }}
+                className="flex w-full items-center gap-3 px-4 py-3 text-left"
+              >
+                <span className="min-w-0 flex-1">
+                  <b className="block truncate">{p.data.place?.name}</b>
+                  <span className="text-[13px] text-sub">
+                    {p.data.date ? `${dayNo(p.data.date)}일차 · ` : ''}
+                    {p.data.title}
+                  </span>
+                </span>
+                <span className="text-[13px] font-semibold text-accent">찾기</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
+      <PlanSheet edit={edit} onClose={() => setEdit(null)} />
+    </div>
+  )
+}
+
+const iconCache = new Map<string, L.DivIcon>()
+function pinIcon(p: Pin, on: boolean) {
+  const label = p.item.data.date ? String(p.n) : '♥'
+  const key = `${p.color}-${label}-${on}`
+  let icon = iconCache.get(key)
+  if (!icon) {
+    const size = on ? 36 : 28
+    icon = L.divIcon({
+      className: '',
+      html: `<div class="num-pin" style="background:${p.color};width:${size}px;height:${size}px;font-size:${on ? 15 : 13}px">${label}</div>`,
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
+    })
+    iconCache.set(key, icon)
+  }
+  return icon
+}
+
+function FitBounds({ pins, me, filter }: { pins: Pin[]; me: [number, number] | null; filter: string }) {
+  const map = useMap()
+  useEffect(() => {
+    const pts: [number, number][] = pins.map((p) => [p.lat, p.lng])
+    if (!pts.length) return
+    if (pts.length === 1) map.setView(pts[0], 15)
+    else map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 16 })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter, pins.length])
+  useEffect(() => {
+    if (me) map.setView(me, Math.max(map.getZoom(), 15))
+  }, [me, map])
+  return null
+}
+

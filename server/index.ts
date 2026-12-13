@@ -164,8 +164,9 @@ app.get('/api/files/:id', (c) => {
 type Place = { name: string; address?: string; lat?: number; lng?: number; url?: string }
 const UA = { 'user-agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Mobile Safari/537.36', 'accept-language': 'ko,en;q=0.8' }
 
-async function photon(q: string, limit = 8): Promise<Place[]> {
-  const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${limit}`, { headers: { 'user-agent': 'honeymoon-trip-app' } })
+async function photon(q: string, limit = 8, near?: { lat: number; lon: number }): Promise<Place[]> {
+  const bias = near ? `&lat=${near.lat}&lon=${near.lon}` : ''
+  const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${limit}${bias}`, { headers: { 'user-agent': 'honeymoon-trip-app' } })
   if (!r.ok) return []
   const j = (await r.json()) as { features: Array<{ geometry: { coordinates: [number, number] }; properties: Record<string, string> }> }
   return j.features.map((f) => {
@@ -250,7 +251,9 @@ app.post('/api/resolve', async (c) => {
 app.get('/api/places', async (c) => {
   const q = (c.req.query('q') || '').trim()
   if (q.length < 2) return c.json({ places: [] })
-  return c.json({ places: await photon(q).catch(() => []) })
+  const lat = Number(c.req.query('lat')), lon = Number(c.req.query('lon'))
+  const near = Number.isFinite(lat) && Number.isFinite(lon) && c.req.query('lat') ? { lat, lon } : undefined
+  return c.json({ places: await photon(q, 8, near).catch(() => []) })
 })
 
 // ── 환율 (6시간마다 갱신) ─────────────────────────────────

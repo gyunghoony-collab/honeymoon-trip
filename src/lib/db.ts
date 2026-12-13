@@ -142,7 +142,7 @@ export function useItems<K extends Kind>(kind: K, tripId?: string): Item<K>[] | 
             .where('[tripId+kind]')
             .equals([tripId, kind])
             .filter((i) => !i.deleted)
-            .toArray() as Promise<Item<K>[]>)
+            .toArray() as unknown as Promise<Item<K>[]>)
         : Promise.resolve([] as Item<K>[]),
     [kind, tripId],
   )
