@@ -6,3 +6,12 @@ node_modules/
 data/
 dist/
 *.tsbuildinfo
+
+# 안드로이드 빌드 결과물·서명 키 (절대 올리지 않음)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.p12
+*.jks
+*.keystore

@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
-  ChevronRight, Download, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, StickyNote, Users, Wallet,
+  ChevronRight, Copy, Download, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet,
 } from 'lucide-react'
 import type { MeInfo } from '../App'
 import { api } from '../lib/api'
@@ -28,7 +28,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
     lastPage = p
     setPageState(p)
   }
-  const [sheet, setSheet] = useState<'trip' | 'newTrip' | 'account' | 'trips' | null>(null)
+  const [sheet, setSheet] = useState<'trip' | 'newTrip' | 'account' | 'trips' | 'apk' | null>(null)
   const sync = useSyncState()
   const packs = useItems('pack', tripId)
   const expenses = useItems('expense', tripId)
@@ -96,6 +96,16 @@ export function MoreScreen({ info }: { info: MeInfo }) {
           </a>
         </List>
 
+        <SectionTitle>휴대폰 앱</SectionTitle>
+        <List>
+          <Row
+            icon={Smartphone}
+            title="안드로이드 앱 설치 파일"
+            sub={IN_APP ? '설치되어 있어요 · 짝꿍에게 보낼 때 여기서' : '내려받아 설치하면 주소창 없이 앱처럼 열려요'}
+            onClick={() => setSheet('apk')}
+          />
+        </List>
+
         <SectionTitle>계정</SectionTitle>
         <List>
           <Row icon={Users} title="이름·비밀번호" sub={info.members.map((m) => m.name).join(' ♥ ')} onClick={() => setSheet('account')} />
@@ -136,8 +146,55 @@ export function MoreScreen({ info }: { info: MeInfo }) {
           </Btn>
         </div>
       </Sheet>
+      <ApkSheet open={sheet === 'apk'} onClose={() => setSheet(null)} />
       <AccountSheet open={sheet === 'account'} onClose={() => setSheet(null)} info={info} />
     </div>
+  )
+}
+
+// 안드로이드 앱(TWA)으로 열렸는지: 앱이 열 때 referrer 에 패키지 이름이 붙습니다
+const IN_APP = typeof document !== 'undefined' && document.referrer.startsWith('android-app://app.honeymoon.trip')
+const APK_PATH = '/honeymoon-trip.apk'
+
+function ApkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const link = location.origin + APK_PATH
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link)
+      toast.success('주소를 복사했어요. 카톡으로 짝꿍에게 보내 주세요.')
+    } catch {
+      toast.error('복사하지 못했어요')
+    }
+  }
+  const steps: Array<[string, string]> = [
+    ['아래 버튼으로 내려받기', '"이 파일은 위험할 수 있어요" 안내가 나오면 "무시하고 다운로드"를 눌러요.'],
+    ['다운로드한 파일 열기', '처음 한 번은 "출처를 알 수 없는 앱" 설정 화면이 떠요. Chrome(또는 내 파일)에서 "이 출처 허용"을 켜고 뒤로 가기.'],
+    ['설치 누르기', 'Play 프로텍트 안내가 나오면 "설치 계속" 또는 "무시하고 설치"를 눌러요.'],
+    ['홈 화면의 "신혼여행" 아이콘으로 열기', '로그인은 처음 한 번만. 앱 내용은 서버에서 자동으로 새로워져서 다시 설치할 필요가 없어요.'],
+  ]
+  return (
+    <Sheet open={open} onClose={onClose} title="안드로이드 앱 설치">
+      <ol className="mb-5 space-y-3">
+        {steps.map(([t, d], i) => (
+          <li key={t} className="flex gap-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-[14px] font-bold text-accent">{i + 1}</span>
+            <span>
+              <b className="block text-[15px]">{t}</b>
+              <span className="text-[13px] leading-snug text-sub">{d}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <a href={APK_PATH} download="honeymoon-trip.apk" className="press mb-2 flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl bg-accent font-semibold text-accent-ink">
+        <Download className="size-[18px]" /> 설치 파일 내려받기
+      </a>
+      <Btn block variant="line" icon={Copy} onClick={copy}>
+        짝꿍에게 보낼 주소 복사
+      </Btn>
+      <p className="mt-4 text-[12px] leading-snug text-faint">
+        안드로이드 전용이에요. 이미 홈 화면에 추가한 아이콘이 있다면 앱 설치 후 그 아이콘은 지워도 돼요(데이터는 서버에 있어 그대로예요).
+      </p>
+    </Sheet>
   )
 }
 

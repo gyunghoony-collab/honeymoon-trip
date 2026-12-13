@@ -325,6 +325,32 @@ app.post('/api/import-legacy', async (c) => {
 
 app.all('/api/*', (c) => c.json({ error: 'not found' }, 404))
 
+// ── 안드로이드 앱(TWA) ─────────────────────────────────────
+// "이 웹앱과 안드로이드 앱(app.honeymoon.trip)은 같은 주인" 확인 파일 → 앱에서 주소창이 숨겨집니다.
+// 지문은 서명 키의 공개 지문(비밀 아님). 서명 키를 바꾸면 여기도 바꿔야 합니다.
+const ANDROID_PACKAGE = 'app.honeymoon.trip'
+const ANDROID_CERT_SHA256 = '87:63:23:A2:43:00:9B:D0:CD:A7:C4:41:46:39:18:59:63:0B:DE:58:C4:35:32:00:A3:3A:36:10:07:D2:1E:1D'
+app.get('/.well-known/assetlinks.json', (c) => {
+  c.header('cache-control', 'public, max-age=3600')
+  return c.json([
+    {
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: { namespace: 'android_app', package_name: ANDROID_PACKAGE, sha256_cert_fingerprints: [ANDROID_CERT_SHA256] },
+    },
+  ])
+})
+
+// 설치 파일 내려받기 (public/honeymoon-trip.apk → dist 로 복사됨)
+app.get('/honeymoon-trip.apk', (c) => {
+  const file = join(DIST, 'honeymoon-trip.apk')
+  if (!existsSync(file)) return c.text('설치 파일이 아직 준비되지 않았어요.', 404)
+  return c.body(readFileSync(file), 200, {
+    'content-type': 'application/vnd.android.package-archive',
+    'content-disposition': 'attachment; filename="honeymoon-trip.apk"',
+    'cache-control': 'no-cache',
+  })
+})
+
 // ── 화면 파일 ─────────────────────────────────────────────
 app.use('/assets/*', async (c, next) => {
   await next()

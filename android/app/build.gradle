@@ -1,0 +1,66 @@
+plugins {
+    id 'com.android.application'
+}
+
+// 앱 주소. 바뀌면 여기와 서버의 assetlinks.json 을 함께 고칩니다.
+def appHost = 'app-production-2c2c40e2.up.railway.app'
+def appUrl = "https://${appHost}/"
+
+// 버전 번호는 GitHub Actions 실행 번호로 자동 증가 (다시 설치할 때 '업데이트'로 인식)
+def buildNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+
+android {
+    namespace 'app.honeymoon.trip'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'app.honeymoon.trip'
+        minSdk 24
+        targetSdk 35
+        versionCode buildNumber
+        versionName "1.0.${buildNumber}"
+
+        resValue 'string', 'appName', '우리의 신혼여행'
+        resValue 'string', 'launcherName', '신혼여행'
+        resValue 'string', 'hostName', appHost
+        resValue 'string', 'launchUrl', appUrl
+        resValue 'string', 'providerAuthority', 'app.honeymoon.trip.fileprovider'
+        resValue 'string', 'assetStatements',
+            "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${appHost}\\\"}}]"
+        // 구글맵 등에서 "공유 → 신혼여행" 을 누르면 웹앱의 /share 로 전달 (웹앱 manifest 의 share_target 과 같음)
+        resValue 'string', 'shareTarget',
+            '{\\"action\\":\\"/share\\",\\"method\\":\\"GET\\",\\"params\\":{\\"title\\":\\"title\\",\\"text\\":\\"text\\",\\"url\\":\\"url\\"}}'
+    }
+
+    // 서명 키는 저장소에 없고, GitHub Actions 가 비밀 저장소(Secrets)에서 꺼내 임시 파일로 넣어 줍니다.
+    signingConfigs {
+        release {
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storeType 'pkcs12'
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS') ?: 'honeymoon'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('KEYSTORE_FILE')) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures { resValues true }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}
