@@ -89,7 +89,7 @@ function TripForm({ trip, onClose }: { trip?: Item<'trip'>; onClose: () => void 
         </ul>
         <div className="flex gap-2">
           <input className="field" placeholder="도시 이름 (예: 밀라노)" value={city} onChange={(e) => setCity(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCity())} />
-          <Btn type="button" variant="soft" onClick={addCity} disabled={!city.trim()}>
+          <Btn type="button" variant="soft" className="shrink-0 whitespace-nowrap" onClick={addCity} disabled={!city.trim()}>
             추가
           </Btn>
         </div>
