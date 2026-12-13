@@ -10,8 +10,9 @@ import { DAY_COLORS, directionsUrl } from '../lib/labels'
 import { useTrip } from '../lib/trip'
 import type { Item } from '../lib/types'
 import { Header } from '../components/Header'
-import { Chips, Sheet } from '../components/ui'
+import { Btn, Chips, Sheet } from '../components/ui'
 import { PlanSheet, sortPlans, whenLabel, type PlanEdit } from './Plans'
+import { AutoPlacesSheet, usePlacesToFind } from '../components/AutoPlaces'
 
 type Pin = { item: Item<'plan'>; n: number; color: string; lat: number; lng: number }
 let lastFilter: string | undefined
@@ -30,6 +31,8 @@ export function MapScreen() {
   const colorOf = (date: string) => (date ? DAY_COLORS[(dayNo(date) - 1 + DAY_COLORS.length) % DAY_COLORS.length] : '#7a6d5e')
 
   const [missingOpen, setMissingOpen] = useState(false)
+  const [autoOpen, setAutoOpen] = useState(false)
+  const toFind = usePlacesToFind(plans)
   const { pins, lines, noPlace } = useMemo(() => {
     const pins: Pin[] = []
     const lines: Array<{ color: string; pts: [number, number][] }> = []
@@ -81,6 +84,7 @@ export function MapScreen() {
           <TileLayer
             url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
             subdomains="abcd"
+            crossOrigin="anonymous"
             maxZoom={20}
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>'
           />
@@ -107,10 +111,10 @@ export function MapScreen() {
         >
           <LocateFixed className="size-5" />
         </button>
-        {noPlace.length > 0 && !sel && (
+        {(noPlace.length > 0 || toFind.length > 0) && !sel && (
           <div className="pointer-events-none absolute inset-x-0 bottom-4 z-[500] flex justify-center">
             <button onClick={() => setMissingOpen(true)} className="press pointer-events-auto flex h-10 items-center gap-1.5 rounded-full bg-card px-4 text-[14px] font-semibold text-ink shadow-card">
-              <MapPinOff className="size-4 text-warn" /> 위치 없는 장소 {noPlace.length}곳 · 찾아 넣기
+              <MapPinOff className="size-4 text-warn" /> 위치 없는 장소 {Math.max(noPlace.length, toFind.length)}곳 · 찾아 넣기
             </button>
           </div>
         )}
@@ -151,7 +155,12 @@ export function MapScreen() {
         )}
       </div>
       <Sheet open={missingOpen} onClose={() => setMissingOpen(false)} title="위치 없는 장소">
-        <p className="mb-3 text-[14px] text-sub">눌러서 장소를 다시 고르면 지도에 핀이 생겨요. 구글맵 링크를 붙여 넣어도 돼요.</p>
+        {toFind.length > 0 && (
+          <Btn block className="mb-3" onClick={() => (setMissingOpen(false), setAutoOpen(true))}>
+            ✨ 자동으로 한 번에 찾기 ({toFind.length}곳)
+          </Btn>
+        )}
+        <p className="mb-3 text-[14px] text-sub">하나씩 고르려면 눌러서 장소를 다시 고르세요. 구글맵 링크를 붙여 넣어도 돼요.</p>
         <ul className="overflow-hidden rounded-2xl bg-card2 ring-1 ring-line">
           {noPlace.map((p) => (
             <li key={p.id} className="border-b border-line last:border-0">
@@ -176,6 +185,7 @@ export function MapScreen() {
         </ul>
       </Sheet>
       <PlanSheet edit={edit} onClose={() => setEdit(null)} />
+      <AutoPlacesSheet open={autoOpen} onClose={() => setAutoOpen(false)} targets={toFind} />
     </div>
   )
 }

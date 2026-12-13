@@ -97,3 +97,29 @@ export function allowAttempt(ip: string) {
   a.count += 1
   return a.count <= 10
 }
+
+// 복구 코드: 비밀번호를 잊었을 때 쓰는 12자리 코드. 처음 한 번만 화면에 보여 주고, 서버에는 해시만 저장합니다.
+type RecoveryMeta = { salt: string; hash: string; createdAt: number }
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // 헷갈리는 0/O, 1/I 제외
+const normCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '')
+
+export function createRecoveryCode() {
+  const bytes = randomBytes(12)
+  const raw = Array.from(bytes, (b) => CODE_CHARS[b % CODE_CHARS.length]).join('')
+  const salt = randomBytes(16).toString('base64')
+  setMeta('recovery', { salt, hash: hashPassword(raw, salt), createdAt: Date.now() } satisfies RecoveryMeta)
+  return raw.match(/.{4}/g)!.join('-')
+}
+
+export function recoveryInfo() {
+  const r = getMeta<RecoveryMeta>('recovery')
+  return r ? { createdAt: r.createdAt } : null
+}
+
+export function checkRecoveryCode(code: string) {
+  const r = getMeta<RecoveryMeta>('recovery')
+  if (!r) return false
+  const a = Buffer.from(hashPassword(normCode(code), r.salt))
+  const b = Buffer.from(r.hash)
+  return a.length === b.length && timingSafeEqual(a, b)
+}

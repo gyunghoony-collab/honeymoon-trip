@@ -66,3 +66,15 @@ export function mapsUrl(p: { name: string; lat?: number; lng?: number; address?:
   const q = p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : [p.name, p.address].filter(Boolean).join(' ')
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
 }
+
+/** 도시별 색: 오늘 탭 맨 위 카드에 씁니다. 모르는 도시는 앱 기본색. */
+const CITY_COLORS: Array<[RegExp, string]> = [
+  [/밀라노|milan/i, '#2f5d8a'],
+  [/피렌체|firenze|florence/i, '#B4513A'],
+  [/베니스|베네치아|venezia|venice/i, '#1f7a7a'],
+  [/파리|paris/i, '#5a4b8a'],
+  [/로마|roma|rome/i, '#9a5b2e'],
+]
+export function cityColor(city: string | undefined) {
+  return CITY_COLORS.find(([re]) => city && re.test(city))?.[1]
+}

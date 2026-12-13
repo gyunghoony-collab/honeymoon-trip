@@ -28,7 +28,7 @@ const TABS: Array<{ id: Tab; label: string; icon: LucideIcon }> = [
   { id: 'more', label: '더보기', icon: Ellipsis },
 ]
 
-export type MeInfo = { me: Member; members: Member[]; legacyImported?: boolean }
+export type MeInfo = { me: Member; members: Member[]; legacyImported?: boolean; recovery?: { createdAt: number } | null }
 
 // 구글맵 등에서 "공유 → 신혼여행"으로 들어온 내용 (주소창 /share?text=...)
 const shared = (() => {

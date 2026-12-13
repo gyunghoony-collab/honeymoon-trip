@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
-  ChevronRight, Copy, Download, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet,
+  ChevronRight, ClipboardCheck, Copy, Download, Map as MapIcon, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet,
 } from 'lucide-react'
 import type { MeInfo } from '../App'
 import { api } from '../lib/api'
@@ -17,8 +17,11 @@ import { ExpensesPage } from './Expenses'
 import { OutfitsPage } from './Outfits'
 import { NotesPage } from './Notes'
 import { TripSheet } from './TripSettings'
+import { BackupsPage } from './Backups'
+import { CHECKLIST_TOTAL, ChecklistPage, checklistDone } from './Checklist'
+import { OfflineMapsPage } from './OfflineMaps'
 
-type Page = 'pack' | 'expense' | 'outfit' | 'note' | null
+type Page = 'pack' | 'expense' | 'outfit' | 'note' | 'backup' | 'check' | 'maps' | null
 let lastPage: Page = null
 
 export function MoreScreen({ info }: { info: MeInfo }) {
@@ -71,6 +74,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
         <SectionTitle>여행</SectionTitle>
         <List>
           <Row icon={Settings} title="여행 설정" sub={`${trip.data.name} · ${shortDate(trip.data.start)}~${shortDate(trip.data.end)}`} onClick={() => setSheet('trip')} />
+          <Row icon={MapIcon} title="도시별 지도 미리 받기" sub="인터넷 없이도 지도가 보이게" onClick={() => setPage('maps')} />
           <Row icon={Plane} title="여행 바꾸기·새로 만들기" sub={`여행 ${trips?.length ?? 0}개`} onClick={() => setSheet('trips')} />
         </List>
 
@@ -90,6 +94,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
             }
             onClick={() => syncNow().then(() => toast.success('최신 상태예요'))}
           />
+          <Row icon={ShieldCheck} title="자동 백업 · 되돌리기" sub="매일 새벽 4시 · 7일치 보관" onClick={() => setPage('backup')} />
           {!info.legacyImported && <Row icon={Download} title="예전 앱에서 가져오기" sub="예전 앱 데이터는 읽기만 하고 바꾸지 않아요" onClick={importLegacy} />}
           <a href="/api/export" download className="block">
             <Row icon={Download} title="백업 내려받기" sub="모든 일정·예약·사진을 파일 하나로 저장" />
@@ -104,6 +109,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
             sub={IN_APP ? '설치되어 있어요 · 짝꿍에게 보낼 때 여기서' : '내려받아 설치하면 주소창 없이 앱처럼 열려요'}
             onClick={() => setSheet('apk')}
           />
+          <Row icon={ClipboardCheck} title="설치 점검표" sub={`${CHECKLIST_TOTAL}개 중 ${checklistDone()}개 확인`} onClick={() => setPage('check')} />
         </List>
 
         <SectionTitle>계정</SectionTitle>
@@ -118,6 +124,9 @@ export function MoreScreen({ info }: { info: MeInfo }) {
       {page === 'expense' && <ExpensesPage onClose={() => setPage(null)} />}
       {page === 'outfit' && <OutfitsPage onClose={() => setPage(null)} />}
       {page === 'note' && <NotesPage onClose={() => setPage(null)} />}
+      {page === 'backup' && <BackupsPage onClose={() => setPage(null)} />}
+      {page === 'check' && <ChecklistPage onClose={() => setPage(null)} />}
+      {page === 'maps' && <OfflineMapsPage onClose={() => setPage(null)} />}
 
       <TripSheet open={sheet === 'trip'} trip={trip} onClose={() => setSheet(null)} />
       <TripSheet open={sheet === 'newTrip'} onClose={() => setSheet(null)} />
@@ -229,8 +238,8 @@ function Row({ icon: Icon, title, sub, onClick, danger }: { icon: LucideIcon; ti
 
 function AccountSheet({ open, onClose, info }: { open: boolean; onClose: () => void; info: MeInfo }) {
   const [names, setNames] = useState<[string, string]>([info.members[0]?.name ?? '', info.members[1]?.name ?? ''])
-  const [cur, setCur] = useState('')
   const [next, setNext] = useState('')
+  const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const saveNames = async () => {
     setBusy(true)
@@ -247,8 +256,7 @@ function AccountSheet({ open, onClose, info }: { open: boolean; onClose: () => v
   const savePw = async () => {
     setBusy(true)
     try {
-      await api('/api/password', { body: { current: cur, next } })
-      setCur('')
+      await api('/api/password', { body: { next } })
       setNext('')
       toast.success('비밀번호를 바꿨어요. 짝꿍 휴대폰은 새 비밀번호로 다시 들어가야 해요.')
     } catch (e) {
@@ -277,15 +285,43 @@ function AccountSheet({ open, onClose, info }: { open: boolean; onClose: () => v
       <p className="mb-2 flex items-center gap-1.5 text-[14px] font-bold text-sub">
         <KeyRound className="size-4" /> 여행 비밀번호 바꾸기
       </p>
-      <Field>
-        <input className="field" type="password" placeholder="지금 비밀번호" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" />
-      </Field>
+      <p className="mb-2 text-[13px] text-sub">로그인된 휴대폰에서는 지금 비밀번호를 몰라도 바꿀 수 있어요 (짝꿍이 잊었을 때 대신 정해 주기).</p>
       <Field>
         <input className="field" type="password" placeholder="새 비밀번호 (4자 이상)" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
       </Field>
-      <Btn block variant="line" loading={busy} disabled={!cur || next.length < 4} onClick={savePw}>
+      <Btn block variant="line" loading={busy} disabled={next.length < 4} onClick={savePw}>
         비밀번호 바꾸기
       </Btn>
+      <p className="mt-7 mb-2 flex items-center gap-1.5 text-[14px] font-bold text-sub">🔑 복구 코드</p>
+      <p className="mb-3 text-[13px] leading-snug text-sub">
+        둘 다 비밀번호를 잊었을 때 로그인 화면의 "비밀번호를 잊었어요"에서 써요. 만들면 한 번만 보여 드려요 — <b>종이나 사진으로 꼭 보관</b>하세요.
+        {info.recovery ? ` (${new Date(info.recovery.createdAt).toLocaleDateString('ko-KR')}에 만듦 · 새로 만들면 예전 코드는 못 써요)` : ''}
+      </p>
+      {code ? (
+        <div className="rounded-2xl border-2 border-dashed border-accent bg-accent-soft p-4 text-center">
+          <p className="font-mono text-[24px] font-bold tracking-widest text-accent">{code}</p>
+          <button className="press mt-2 text-[14px] font-semibold text-accent" onClick={() => navigator.clipboard.writeText(code).then(() => toast.success('복사했어요'))}>
+            복사하기
+          </button>
+        </div>
+      ) : (
+        <Btn
+          block
+          variant="soft"
+          onClick={async () => {
+            if (info.recovery && !confirm('새로 만들면 예전 복구 코드는 더 이상 쓸 수 없어요. 만들까요?')) return
+            try {
+              const r = await api<{ code: string }>('/api/recovery-code', { body: {} })
+              setCode(r.code)
+              await refreshMe()
+            } catch (e) {
+              toast.error(e instanceof Error ? e.message : '만들지 못했어요')
+            }
+          }}
+        >
+          {info.recovery ? '복구 코드 새로 만들기' : '복구 코드 만들기'}
+        </Btn>
+      )}
     </Sheet>
   )
 }

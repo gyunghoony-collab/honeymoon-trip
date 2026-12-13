@@ -14,7 +14,9 @@ import { db, applyChanges, currentRev, itemsSince, getMeta } from './db.ts'
 import {
   SESSION_COOKIE, SESSION_DAYS, allowAttempt, authMeta, changePassword, checkPassword, createSession,
   deleteSession, members, sessionMember, setupAuth, updateNames, type Member,
+  createRecoveryCode, recoveryInfo, checkRecoveryCode,
 } from './auth.ts'
+import { listBackups, makeBackup, restoreBackup, startBackupSchedule } from './backup.ts'
 import { importLegacy } from './legacy.ts'
 
 const PROD = process.env.NODE_ENV === 'production'
@@ -58,9 +60,20 @@ app.post('/api/login', async (c) => {
   return c.json({ ok: true })
 })
 
+// 비밀번호를 잊었을 때: 복구 코드 + 새 비밀번호
+app.post('/api/recover', async (c) => {
+  if (!allowAttempt(ip(c))) return c.json({ error: '시도가 너무 많아요. 15분 뒤에 다시 해 주세요.' }, 429)
+  const body = z.object({ member: z.enum(['a', 'b']), code: z.string().min(4).max(40), password: z.string().min(4).max(100) }).safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: '새 비밀번호는 4자 이상으로 해 주세요.' }, 400)
+  if (!checkRecoveryCode(body.data.code)) return c.json({ error: '복구 코드가 맞지 않습니다.' }, 401)
+  changePassword(body.data.password)
+  setCookie(c, SESSION_COOKIE, createSession(body.data.member), cookieOpts)
+  return c.json({ ok: true })
+})
+
 // 여기부터는 로그인한 사람만
 app.use('/api/*', async (c, next) => {
-  const open = ['/api/status', '/api/setup', '/api/login', '/api/health']
+  const open = ['/api/status', '/api/setup', '/api/login', '/api/health', '/api/recover']
   if (open.includes(c.req.path)) return next()
   const m = sessionMember(getCookie(c, SESSION_COOKIE))
   if (!m) return c.json({ error: 'login required' }, 401)
@@ -69,7 +82,9 @@ app.use('/api/*', async (c, next) => {
 })
 
 app.get('/api/health', (c) => c.json({ ok: true }))
-app.get('/api/me', (c) => c.json({ me: c.get('member'), members: members(), legacyImported: Boolean(getMeta('legacyImported')) }))
+app.get('/api/me', (c) => c.json({ me: c.get('member'), members: members(), legacyImported: Boolean(getMeta('legacyImported')), recovery: recoveryInfo() }))
+
+app.post('/api/recovery-code', (c) => c.json({ code: createRecoveryCode() }))
 
 app.post('/api/logout', (c) => {
   deleteSession(getCookie(c, SESSION_COOKIE))
@@ -78,9 +93,9 @@ app.post('/api/logout', (c) => {
 })
 
 app.post('/api/password', async (c) => {
-  const body = z.object({ current: z.string(), next: z.string().min(4).max(100) }).safeParse(await c.req.json().catch(() => null))
+  // 이미 로그인된 휴대폰이라면 지금 비밀번호를 몰라도 새로 정할 수 있습니다 (짝꿍이 잊었을 때 대신 정하기)
+  const body = z.object({ next: z.string().min(4).max(100) }).safeParse(await c.req.json().catch(() => null))
   if (!body.success) return c.json({ error: '새 비밀번호는 4자 이상으로 해 주세요.' }, 400)
-  if (!checkPassword(body.data.current)) return c.json({ error: '지금 비밀번호가 맞지 않습니다.' }, 401)
   changePassword(body.data.next)
   setCookie(c, SESSION_COOKIE, createSession(c.get('member').id), cookieOpts)
   return c.json({ ok: true })
@@ -323,6 +338,24 @@ app.post('/api/import-legacy', async (c) => {
   }
 })
 
+// ── 자동 백업·되돌리기 ─────────────────────────────────────
+app.get('/api/backups', (c) => c.json({ backups: listBackups() }))
+app.post('/api/backups/now', (c) => {
+  makeBackup('daily')
+  return c.json({ ok: true, backups: listBackups() })
+})
+app.post('/api/backups/restore', async (c) => {
+  const body = z.object({ name: z.string().max(100) }).safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: 'bad request' }, 400)
+  try {
+    const r = restoreBackup(body.data.name, c.get('member').id)
+    broadcast('rev', String(currentRev()))
+    return c.json({ ok: true, ...r })
+  } catch (e) {
+    return c.json({ error: e instanceof Error ? e.message : '되돌리지 못했어요.' }, 400)
+  }
+})
+
 app.all('/api/*', (c) => c.json({ error: 'not found' }, 404))
 
 // ── 안드로이드 앱(TWA) ─────────────────────────────────────
@@ -368,5 +401,6 @@ app.get('*', (c) => {
   return c.html(indexHtml())
 })
 
+startBackupSchedule()
 const port = Number(process.env.PORT || 8787)
 serve({ fetch: app.fetch, port }, (info) => console.log(`honeymoon-trip server on :${info.port}`))

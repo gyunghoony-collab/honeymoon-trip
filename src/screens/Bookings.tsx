@@ -9,6 +9,7 @@ import { useTrip } from '../lib/trip'
 import type { Booking, BookingType, Item, Place } from '../lib/types'
 import { Header } from '../components/Header'
 import { PlacePicker } from '../components/PlacePicker'
+import { OnsiteCard } from '../components/Onsite'
 import { PhotoEditor, PhotoViewer, Thumb } from '../components/Photos'
 import { Btn, Card, CatDot, Chips, Empty, Fab, Field, SectionTitle, Sheet, FormActions, useLast } from '../components/ui'
 
@@ -71,6 +72,7 @@ export function BookingsScreen() {
             </div>
           </div>
         )}
+        <OnsiteCard bookings={bookings} today={today} />
         {bookings && bookings.length === 0 && (
           <Empty icon={Ticket} title="아직 예약이 없어요" desc="숙소·기차·입장권 바우처를 사진으로 넣어 두면 인터넷이 없어도 바로 꺼내 볼 수 있어요." />
         )}

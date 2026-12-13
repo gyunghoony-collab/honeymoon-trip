@@ -50,7 +50,11 @@ export default defineConfig({
             // 한 번 본 지도 조각은 오프라인에서도 보이게
             urlPattern: /^https:\/\/[a-d]\.basemaps\.cartocdn\.com\/.*/,
             handler: 'CacheFirst',
-            options: { cacheName: 'map-tiles', expiration: { maxEntries: 3000, maxAgeSeconds: 60 * 60 * 24 * 60 } },
+            options: {
+              cacheName: 'map-tiles',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 8000, maxAgeSeconds: 60 * 60 * 24 * 120 },
+            },
           },
         ],
       },

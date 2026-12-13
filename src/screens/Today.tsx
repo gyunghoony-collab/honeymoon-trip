@@ -4,12 +4,13 @@ import { ArrowRight, BedDouble, CalendarDays, ChevronRight, Luggage, MapPin, Nav
 import type { Tab } from '../App'
 import { useItems } from '../lib/db'
 import { addDays, diffDays, longDate, nowMinutes, shortDate, sortMinutes } from '../lib/dates'
-import { PLAN_CATS, directionsUrl, money } from '../lib/labels'
+import { PLAN_CATS, cityColor, directionsUrl, money } from '../lib/labels'
 import { cityCenter, toKrw, useFx, useWeather, weatherLabel, type DayWeather } from '../lib/live'
 import { useTrip } from '../lib/trip'
 import type { Item } from '../lib/types'
 import { Header } from '../components/Header'
 import { Card, CatDot, Progress, SectionTitle, cx } from '../components/ui'
+import { OnsiteCard } from '../components/Onsite'
 import { BookingCard, BookingDetailSheet, missingNights } from './Bookings'
 import { PlanSheet, sortPlans, whenLabel, type PlanEdit } from './Plans'
 
@@ -184,7 +185,8 @@ function During({
   onPlan: (p: Item<'plan'>) => void
   onBooking: (b: Item<'booking'>) => void
 }) {
-  const { today, cityOf, members } = useTrip()
+  const { today, cityOf, members, days, dayNo } = useTrip()
+  const city = cityOf(today)
   const list = sortPlans((plans ?? []).filter((p) => p.data.date === today))
   const now = nowMinutes()
   const timed = list.filter((p) => p.data.time || p.data.slot)
@@ -197,10 +199,29 @@ function During({
   const tomorrowCity = cityOf(tomorrow)
   const moving = tomorrowCity && tomorrowCity !== cityOf(today)
 
+  const done = list.filter((p) => p.data.done).length
   return (
     <>
+      <div className="relative mt-1 overflow-hidden rounded-[26px] p-5 text-white shadow-card" style={{ background: cityColor(city) ?? 'var(--accent)' }}>
+        <div className="absolute -top-10 -right-8 size-40 rounded-full bg-white/10" />
+        <div className="absolute -right-2 -bottom-14 size-32 rounded-full bg-white/10" />
+        <p className="text-[15px] font-semibold opacity-90">
+          {dayNo(today)}일차 / {days.length}일
+        </p>
+        <p className="text-[40px] leading-tight font-black">{city || '여행 중'}</p>
+        <p className="mt-1 text-[15px] opacity-90">
+          {list.length ? `오늘 일정 ${list.length}개${done ? ` · 다녀옴 ${done}` : ''}` : '오늘은 쉬는 날'}
+          {moving ? ` · 내일 ${tomorrowCity}로` : ''}
+        </p>
+        <div className="mt-3 flex gap-1">
+          {days.map((d) => (
+            <span key={d} className={cx('h-1.5 flex-1 rounded-full', d <= today ? 'bg-white' : 'bg-white/30')} />
+          ))}
+        </div>
+      </div>
+
       {weather && (
-        <div className="mt-1 flex items-center gap-3 rounded-[22px] bg-sky-soft p-4 text-sky">
+        <div className="mt-3 flex items-center gap-3 rounded-[22px] bg-sky-soft p-4 text-sky">
           <span className="text-[34px] leading-none">{weatherLabel(weather.code).emoji}</span>
           <div className="flex-1">
             <p className="text-[17px] font-bold">
@@ -217,6 +238,8 @@ function During({
           {next && <NowCard label="다음" item={next} onClick={() => onPlan(next)} highlight />}
         </div>
       )}
+
+      <OnsiteCard bookings={bookings} today={today} only="today" className="mt-3" />
 
       {stay && (
         <>

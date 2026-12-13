@@ -1,7 +1,7 @@
 // 일정: 날짜를 고르고, 그날 할 일을 시간(또는 오전·오후·저녁) 순서로 봅니다.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { CalendarDays, Heart, MapPin, Navigation, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { CalendarDays, GripVertical, Heart, MapPin, Navigation, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { patchItem, removeItem, restoreItem, saveItem, useItems } from '../lib/db'
 import { SLOT_LABEL, longDate, prettyTime, shortDate, sortMinutes } from '../lib/dates'
 import { BOOKING_TYPES, PLAN_CATS, directionsUrl } from '../lib/labels'
@@ -12,6 +12,37 @@ import { Header } from '../components/Header'
 import { PlacePicker } from '../components/PlacePicker'
 import { Btn, CatDot, Chips, Empty, Fab, Field, Segmented, Sheet, FormActions, cx, useLast } from '../components/ui'
 import { BookingDetailSheet } from './Bookings'
+import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+
+const slotOfTime = (t: string): Slot => (t < '12:00' ? 'am' : t < '17:00' ? 'pm' : 'eve')
+
+/** 끌어서 놓은 순서를 저장. 오전/오후/저녁 일정은 놓은 자리의 시간대로 바뀌고, 시간이 정해진 일정은 시간 순서를 지킵니다. */
+async function reorder(list: Item<'plan'>[], from: number, to: number) {
+  const next = arrayMove(list, from, to)
+  const moved = next[to]
+  const prev = next[to - 1]
+  const after = next[to + 1]
+  const m = sortMinutes(moved.data)
+  let patch: Partial<Plan> = {}
+  if (moved.data.time) {
+    if ((prev && sortMinutes(prev.data) > m) || (after && sortMinutes(after.data) < m)) {
+      toast('시간이 정해진 일정은 시간 순서대로 놓여요. 옮기려면 시간을 바꿔 주세요.')
+      return
+    }
+  } else {
+    const ref = prev ?? after
+    const slot: Slot = ref ? (ref.data.time ? slotOfTime(ref.data.time) : (ref.data.slot ?? '')) : (moved.data.slot ?? '')
+    if (slot !== (moved.data.slot ?? '')) patch = { slot }
+  }
+  for (let i = 0; i < next.length; i++) {
+    const it = next[i]
+    const extra = it.id === moved.id ? patch : {}
+    if ((it.data.order ?? -1) !== i * 10 || Object.keys(extra).length) await patchItem(it, { order: i * 10, ...extra })
+  }
+  if (patch.slot !== undefined) toast.success(`${patch.slot ? SLOT_LABEL[patch.slot] : '시간 미정'}으로 옮겼어요`)
+}
 
 const WISH = 'wish'
 let lastSel: string | undefined
@@ -50,6 +81,13 @@ export function PlansScreen({ focus }: { focus?: string }) {
 
   const date = sel === WISH ? '' : sel
   const list = useMemo(() => sortPlans((plans ?? []).filter((p) => p.data.date === date)), [plans, date])
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
+  const onDragEnd = (e: DragEndEvent) => {
+    if (!e.over || e.active.id === e.over.id) return
+    const from = list.findIndex((p) => p.id === e.active.id)
+    const to = list.findIndex((p) => p.id === e.over!.id)
+    if (from >= 0 && to >= 0) void reorder(list, from, to)
+  }
   const dayBookings = useMemo(
     () =>
       (bookings ?? [])
@@ -144,11 +182,15 @@ export function PlansScreen({ focus }: { focus?: string }) {
             desc={date ? '아래 버튼으로 이 날 할 일을 추가하세요.' : '맛집·카페·구경거리를 모아 두면 나중에 날짜에 넣기 쉬워요.'}
           />
         ) : (
-          <ol className="relative">
-            {list.map((p, i) => (
-              <PlanRow key={p.id} item={p} last={i === list.length - 1} onClick={() => setEdit({ id: p.id, data: p.data })} />
-            ))}
-          </ol>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <SortableContext items={list.map((p) => p.id)} strategy={verticalListSortingStrategy}>
+              <ol className="relative">
+                {list.map((p, i) => (
+                  <PlanRow key={p.id} item={p} last={i === list.length - 1} onClick={() => setEdit({ id: p.id, data: p.data })} />
+                ))}
+              </ol>
+            </SortableContext>
+          </DndContext>
         )}
       </div>
 
@@ -170,8 +212,13 @@ function PlanRow({ item, last, onClick }: { item: Item<'plan'>; last: boolean; o
   const p = item.data
   const cat = PLAN_CATS[p.category] ?? PLAN_CATS.etc
   const when = whenLabel(p)
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: item.id })
   return (
-    <li className="relative flex gap-3">
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cx('relative flex gap-3', isDragging && 'z-20 opacity-90 [&_.plan-card]:shadow-lg [&_.plan-card]:ring-2 [&_.plan-card]:ring-accent')}
+    >
       <div className="flex w-[52px] shrink-0 flex-col items-end pt-3.5">
         <span className={cx('text-[14px] font-bold tabular', p.time ? 'text-ink' : 'text-faint')}>{when || '·'}</span>
       </div>
@@ -179,8 +226,18 @@ function PlanRow({ item, last, onClick }: { item: Item<'plan'>; last: boolean; o
         <span className="absolute top-[18px] z-[1] size-3 rounded-full ring-4 ring-bg" style={{ background: cat.color }} />
         {!last && <span className="absolute top-6 bottom-[-18px] w-0.5 bg-line" />}
       </div>
-      <div onClick={onClick} className="press mb-2.5 min-w-0 flex-1 cursor-pointer rounded-[20px] bg-card p-3.5 shadow-card">
+      <div onClick={onClick} className="plan-card press mb-2.5 min-w-0 flex-1 cursor-pointer rounded-[20px] bg-card p-3.5 shadow-card">
         <div className="flex items-start gap-2">
+          <button
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            onClick={(e) => e.stopPropagation()}
+            aria-label="끌어서 순서 바꾸기"
+            className="-my-1 -ml-1.5 grid w-6 shrink-0 cursor-grab touch-none place-items-center self-stretch text-faint active:text-accent"
+          >
+            <GripVertical className="size-4" />
+          </button>
           <div className="min-w-0 flex-1">
             <p className={cx('text-[16px] leading-snug font-bold', p.done && 'text-faint line-through')}>{p.title || p.place?.name || '제목 없음'}</p>
             {p.place?.name && p.place.name !== p.title && (

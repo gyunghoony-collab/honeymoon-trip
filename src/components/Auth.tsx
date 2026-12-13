@@ -4,7 +4,7 @@ import { Heart, LoaderCircle, WifiOff } from 'lucide-react'
 import { api } from '../lib/api'
 import { refreshMe } from '../lib/sync'
 import type { Member, MemberId } from '../lib/types'
-import { Btn, Field, cx } from './ui'
+import { Btn, Field, Sheet, cx } from './ui'
 
 type Status = { setup: boolean; members: Member[]; needsCode: boolean }
 
@@ -134,6 +134,7 @@ export function Login({ members, onDone, compact }: { members: Member[]; onDone:
   const [pw, setPw] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [forgot, setForgot] = useState(false)
   const submit = async () => {
     if (!who) return
     setBusy(true)
@@ -180,10 +181,64 @@ export function Login({ members, onDone, compact }: { members: Member[]; onDone:
       <Btn block disabled={!who || !pw} loading={busy} onClick={submit}>
         들어가기
       </Btn>
+      <button onClick={() => setForgot(true)} className="press mx-auto mt-4 block px-3 py-2 text-[14px] font-semibold text-accent">
+        비밀번호를 잊었어요
+      </button>
+      <ForgotSheet open={forgot} onClose={() => setForgot(false)} members={members} who={who} onDone={onDone} />
     </>
   )
   if (compact) return body
   return <Shell>{body}</Shell>
+}
+
+function ForgotSheet({ open, onClose, members, who, onDone }: { open: boolean; onClose: () => void; members: Member[]; who: MemberId | ''; onDone: () => void }) {
+  const [me, setMe] = useState<MemberId | ''>(who)
+  const [code, setCode] = useState('')
+  const [pw, setPw] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => setMe(who), [who])
+  const submit = async () => {
+    if (!me) return
+    setBusy(true)
+    setError('')
+    try {
+      await api('/api/recover', { body: { member: me, code, password: pw } })
+      await refreshMe()
+      onDone()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '다시 정하지 못했어요.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Sheet open={open} onClose={onClose} title="비밀번호 다시 정하기">
+      <div className="mb-5 rounded-2xl bg-card2 p-4 text-[14px] leading-relaxed">
+        <b className="mb-1 block text-[15px]">💑 짝꿍 폰에서 정하기 (가장 쉬워요)</b>
+        이미 로그인된 휴대폰에서 <b>더보기 → 이름·비밀번호</b>를 열면 지금 비밀번호를 몰라도 새 비밀번호를 정할 수 있어요. 그다음 이 폰에서 새 비밀번호로 들어오세요.
+      </div>
+      <p className="mb-2 text-[15px] font-bold">🔑 복구 코드로 정하기</p>
+      <p className="mb-3 text-[13px] text-sub">더보기 → 이름·비밀번호에서 만들어 둔 12자리 코드예요.</p>
+      <div className="mb-3 grid grid-cols-2 gap-2">
+        {members.map((m) => (
+          <button key={m.id} onClick={() => setMe(m.id)} className={cx('press h-11 rounded-2xl border font-semibold', me === m.id ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-card')}>
+            {m.name}
+          </button>
+        ))}
+      </div>
+      <Field>
+        <input className="field uppercase tracking-wider" placeholder="복구 코드 (예: ABCD-EFGH-JKLM)" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" autoComplete="off" />
+      </Field>
+      <Field>
+        <input className="field" type="password" placeholder="새 비밀번호 (4자 이상)" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
+      </Field>
+      {error && <p className="mb-3 text-center text-[14px] text-[#c0392b]">{error}</p>}
+      <Btn block disabled={!me || code.length < 8 || pw.length < 4} loading={busy} onClick={submit}>
+        새 비밀번호로 들어가기
+      </Btn>
+    </Sheet>
+  )
 }
 
 export function Splash() {
