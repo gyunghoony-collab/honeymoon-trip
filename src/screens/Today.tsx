@@ -1,6 +1,6 @@
 // 오늘: 여행 전엔 D-day와 준비 현황, 여행 중엔 지금·다음 일정과 오늘 필요한 것만 모아서
 import { useMemo, useState } from 'react'
-import { ArrowRight, BedDouble, CalendarDays, ChevronRight, Luggage, MapPin, Navigation, Shirt, TriangleAlert } from 'lucide-react'
+import { ArrowRight, BedDouble, CalendarDays, ChevronRight, FileWarning, Luggage, TrainFront, Utensils, MapPin, Navigation, Shirt, TriangleAlert } from 'lucide-react'
 import type { Tab } from '../App'
 import { useItems } from '../lib/db'
 import { addDays, diffDays, longDate, nowMinutes, shortDate, sortMinutes } from '../lib/dates'
@@ -75,6 +75,7 @@ function Before({
 }) {
   const { trip, today, days, members, dayNo } = useTrip()
   const t = trip.data
+  const gaps = useGaps(plans, bookings)
   const dday = diffDays(today, t.start)
   const missing = missingNights(bookings, t.start, t.end)
   const emptyDays = days.filter((d) => !(plans ?? []).some((p) => p.data.date === d))
@@ -139,6 +140,48 @@ function Before({
           </div>
           <ChevronRight className="size-5 text-faint" />
         </button>
+        <button onClick={() => go('bookings')} className="flex w-full items-center gap-3 py-3 text-left">
+          <CatDot icon={TrainFront} color={gaps.moves.length ? '#b7791f' : '#1f7f86'} size={38} />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{gaps.moves.length ? `교통편 예약 없는 이동일 ${gaps.moves.length}일` : '이동일 교통편 예약 모두 있음'}</p>
+            {gaps.moves.length ? (
+              <ul className="mt-0.5 text-[13px] text-sub">
+                {gaps.moves.map((m) => (
+                  <li key={m.date}>
+                    {shortDate(m.date)} · {m.label}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[13px] text-sub">이동하는 날 {gaps.moveDays}일</p>
+            )}
+          </div>
+          {gaps.moves.length > 0 && <TriangleAlert className="size-5 text-warn" />}
+          <ChevronRight className="size-5 text-faint" />
+        </button>
+        <button onClick={() => go('plans', gaps.food[0]?.data.date || t.start)} className="flex w-full items-center gap-3 py-3 text-left">
+          <CatDot icon={Utensils} color="#b4513a" size={38} />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{gaps.food.length ? `아직 안 정한 식당 ${gaps.food.length}곳` : '식당 모두 정함'}</p>
+            <p className="text-[13px] text-sub">
+              {gaps.food.length
+                ? gaps.food.slice(0, 3).map((p) => `${dayNo(p.data.date)}일차 ${p.data.title}`).join(' · ') + (gaps.food.length > 3 ? ` 외 ${gaps.food.length - 3}곳` : '')
+                : '식사 일정마다 장소가 있어요'}
+            </p>
+          </div>
+          <ChevronRight className="size-5 text-faint" />
+        </button>
+        <button onClick={() => go('bookings')} className="flex w-full items-center gap-3 py-3 text-left">
+          <CatDot icon={FileWarning} color={gaps.docs.length ? '#b7791f' : '#5b4fa3'} size={38} />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{gaps.docs.length ? `예약번호·바우처 없는 예약 ${gaps.docs.length}건` : '예약 서류 모두 있음'}</p>
+            <p className="text-[13px] text-sub">
+              {gaps.docs.length ? gaps.docs.map((b) => b.data.title).join(' · ') : '인터넷 없이도 바우처를 꺼내 볼 수 있어요'}
+            </p>
+          </div>
+          {gaps.docs.length > 0 && <TriangleAlert className="size-5 text-warn" />}
+          <ChevronRight className="size-5 text-faint" />
+        </button>
       </Card>
 
       {tripWx.length > 0 && (
@@ -171,6 +214,29 @@ function Before({
       )}
     </>
   )
+}
+
+/** 빠진 준비 찾기: 교통편 없는 이동일, 장소 안 정한 식사, 서류 없는 예약 */
+function useGaps(plans?: Item<'plan'>[], bookings?: Item<'booking'>[]) {
+  const { trip, days, cityOf } = useTrip()
+  const t = trip.data
+  return useMemo(() => {
+    const MOVE = new Set(['flight', 'train', 'bus', 'car'])
+    const list: Array<{ date: string; label: string }> = []
+    days.forEach((d, i) => {
+      const prev = i === 0 ? '' : cityOf(days[i - 1])
+      const cur = cityOf(d)
+      let label = ''
+      if (i === 0) label = `출국 → ${cur || t.cities[0] || ''}`
+      else if (i === days.length - 1 && d === t.end) label = `${cur || ''} → 귀국`
+      else if (cur && prev && cur !== prev) label = `${prev} → ${cur}`
+      if (label) list.push({ date: d, label })
+    })
+    const moves = list.filter((m) => !(bookings ?? []).some((b) => MOVE.has(b.data.type) && (b.data.date === m.date || b.data.endDate === m.date)))
+    const food = sortPlans((plans ?? []).filter((p) => p.data.date && p.data.category === 'food' && !p.data.place?.name)).sort((a, b) => a.data.date.localeCompare(b.data.date))
+    const docs = (bookings ?? []).filter((b) => b.data.type !== 'insurance' && !b.data.code?.trim() && !(b.data.files ?? []).length)
+    return { moves, moveDays: list.length, food, docs }
+  }, [plans, bookings, days, cityOf, t.cities, t.end])
 }
 
 // ── 여행 중 ──────────────────────────────────────────────
