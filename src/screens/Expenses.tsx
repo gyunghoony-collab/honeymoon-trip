@@ -53,7 +53,7 @@ export function ExpensesPage({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       </div>
-      <Settle byWho={byWho} rate={rate} cur={cur} />
+      <Settle expenses={expenses ?? []} krwOf={krwOf} rate={rate} cur={cur} />
       <p className="mb-4 px-1 text-[13px] text-faint">
         {rate ? `1 ${cur} = ${Math.round(rate).toLocaleString('ko-KR')}원 (${new Date(fx!.at).toLocaleDateString('ko-KR')} 기준)` : '환율을 아직 못 불러왔어요. 인터넷이 되면 자동으로 계산돼요.'}
       </p>
@@ -194,15 +194,20 @@ function ExpenseForm({ edit, onClose }: { edit: Edit; onClose: () => void }) {
 }
 
 /** 정산: 각자 낸 돈을 반씩 나눴을 때 누가 누구에게 얼마를 보내면 되는지. "같이"(공동 지갑)로 낸 돈은 빼고 계산해요. */
-function Settle({ byWho, rate, cur }: { byWho: Record<string, number>; rate?: number; cur: string }) {
+function Settle({ expenses, krwOf, rate, cur }: { expenses: Item<'expense'>[]; krwOf: (e: Expense) => number; rate?: number; cur: string }) {
   const { members, nameOf } = useTrip()
+  // 모두 현지 통화로 적었으면 현지 통화로(환율 없어도 됨), 섞여 있으면 원화로 계산
+  const allLocal = expenses.every((e) => e.data.paidBy === 'together' || e.data.currency === cur)
+  const unit = allLocal ? cur : 'KRW'
+  const byWho: Record<string, number> = {}
+  for (const e of expenses) byWho[e.data.paidBy] = (byWho[e.data.paidBy] ?? 0) + (allLocal ? e.data.amount : krwOf(e.data))
   if (members.length < 2) return null
   const [a, b] = members
   const pa = byWho[a.id] ?? 0
   const pb = byWho[b.id] ?? 0
   if (pa + pb === 0) return null
   const diff = (pa - pb) / 2
-  const round = (n: number) => Math.round(Math.abs(n) / 100) * 100
+  const round = (n: number) => (unit === 'KRW' ? Math.round(Math.abs(n) / 100) * 100 : Math.round(Math.abs(n) * 100) / 100)
   const even = round(diff) === 0
   const from = diff > 0 ? b : a
   const to = diff > 0 ? a : b
@@ -213,12 +218,16 @@ function Settle({ byWho, rate, cur }: { byWho: Record<string, number>; rate?: nu
         <p className="mt-1 text-[17px] font-bold">딱 반반이에요. 보낼 돈 없어요 🙂</p>
       ) : (
         <p className="mt-1 text-[17px] font-bold">
-          {nameOf(from.id)} → {nameOf(to.id)} <span className="text-accent">{money(round(diff), 'KRW')}</span>
-          {rate ? <span className="ml-1 text-[14px] font-semibold text-sub">(≈ {money(Math.round(Math.abs(diff) / rate), cur)})</span> : null}
+          {nameOf(from.id)} → {nameOf(to.id)} <span className="text-accent">{money(round(diff), unit)}</span>
+          {rate ? (
+            <span className="ml-1 text-[14px] font-semibold text-sub">
+              (≈ {unit === 'KRW' ? money(Math.round(Math.abs(diff) / rate), cur) : money(Math.round((Math.abs(diff) * rate) / 100) * 100, 'KRW')})
+            </span>
+          ) : null}
         </p>
       )}
       <p className="mt-1 text-[12px] text-faint">
-        {nameOf(a.id)} {money(pa, 'KRW')} · {nameOf(b.id)} {money(pb, 'KRW')}를 반씩 나눈 금액이에요. "같이"로 적은 돈은 공동 지갑이라 빼고 계산해요.
+        {nameOf(a.id)} {money(pa, unit)} · {nameOf(b.id)} {money(pb, unit)}를 반씩 나눈 금액이에요. "같이"로 적은 돈은 공동 지갑이라 빼고 계산해요.
       </p>
     </div>
   )
