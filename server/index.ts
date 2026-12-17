@@ -19,6 +19,7 @@ import {
 import { listBackups, makeBackup, restoreBackup, startBackupSchedule } from './backup.ts'
 import { importLegacy } from './legacy.ts'
 import { apkFile, latestRelease, readApk } from './appRelease.ts'
+import { getSub, publicKey, removeSub, saveSub, sendTest, startNotifySchedule } from './notify.ts'
 
 const PROD = process.env.NODE_ENV === 'production'
 const DIST = join(process.cwd(), 'dist')
@@ -375,6 +376,43 @@ app.get('/api/app/latest', async (c) => {
   }
 })
 
+// ── 알림 (웹 푸시) ─────────────────────────────────────────
+const subSchema = z.object({ endpoint: z.string().url().max(1000), keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }) })
+const settingsSchema = z
+  .object({
+    dday: z.array(z.number().int()).max(10),
+    ddayHour: z.number().int(),
+    depart: z.union([z.literal(0), z.literal(15), z.literal(30)]),
+    plan: z.union([z.literal(0), z.literal(15), z.literal(30)]),
+    prep: z.enum(['off', '1h', '2h', 'eve']),
+  })
+  .partial()
+app.get('/api/notify/key', (c) => c.json({ key: publicKey() }))
+// 알림 켜기 · 설정 바꾸기 · 앱 열 때 시간대 알리기 (모두 같은 요청)
+app.post('/api/notify/subscribe', async (c) => {
+  const body = z.object({ sub: subSchema, tz: z.string().max(60), settings: settingsSchema.optional() }).safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: '알림 정보를 확인해 주세요.' }, 400)
+  const settings = saveSub(c.get('member').id, body.data.sub, body.data.tz, body.data.settings)
+  return c.json({ ok: true, settings })
+})
+app.post('/api/notify/status', async (c) => {
+  const body = z.object({ endpoint: z.string().max(1000) }).safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: 'bad request' }, 400)
+  return c.json({ sub: getSub(body.data.endpoint) })
+})
+app.post('/api/notify/unsubscribe', async (c) => {
+  const body = z.object({ endpoint: z.string().max(1000) }).safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: 'bad request' }, 400)
+  removeSub(body.data.endpoint)
+  return c.json({ ok: true })
+})
+app.post('/api/notify/test', async (c) => {
+  const body = z.object({ endpoint: z.string().max(1000) }).safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: 'bad request' }, 400)
+  const ok = await sendTest(body.data.endpoint, c.get('member').name)
+  return ok ? c.json({ ok: true }) : c.json({ error: '알림을 보내지 못했어요. 알림을 껐다 다시 켜 주세요.' }, 502)
+})
+
 app.all('/api/*', (c) => c.json({ error: 'not found' }, 404))
 
 // ── 안드로이드 앱(TWA) ─────────────────────────────────────
@@ -425,5 +463,6 @@ app.get('*', (c) => {
 })
 
 startBackupSchedule()
+startNotifySchedule()
 const port = Number(process.env.PORT || 8787)
 serve({ fetch: app.fetch, port }, (info) => console.log(`honeymoon-trip server on :${info.port}`))

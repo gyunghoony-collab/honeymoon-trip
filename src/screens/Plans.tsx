@@ -1,8 +1,8 @@
 // 일정: 날짜를 고르고, 그날 할 일을 시간(또는 오전·오후·저녁) 순서로 봅니다.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { CalendarDays, GripVertical, Heart, MapPin, Navigation, Pencil, Plus, Trash2, X } from 'lucide-react'
-import { patchItem, removeItem, restoreItem, saveItem, useItems } from '../lib/db'
+import { Backpack, CalendarDays, Check, GripVertical, Heart, MapPin, Navigation, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { newId, patchItem, removeItem, restoreItem, saveItem, useItems } from '../lib/db'
 import { SLOT_LABEL, longDate, prettyTime, shortDate, sortMinutes } from '../lib/dates'
 import { BOOKING_TYPES, DAY_COLORS, PLAN_CATS, cityColor, directionsUrl } from '../lib/labels'
 import { cityCenter } from '../lib/live'
@@ -10,7 +10,7 @@ import { useTrip } from '../lib/trip'
 import { useBackSteps } from '../lib/back'
 import { useWide } from '../lib/wide'
 import { DayMap } from '../components/DayMap'
-import type { Item, Place, Plan, PlanCategory, Slot } from '../lib/types'
+import type { Item, Place, Plan, PlanCategory, Prep, Slot } from '../lib/types'
 import { Header } from '../components/Header'
 import { PlacePicker } from '../components/PlacePicker'
 import { Btn, CatDot, Chips, Empty, Fab, Field, Segmented, Sheet, FormActions, cx, useLast } from '../components/ui'
@@ -331,6 +331,27 @@ function PlanRow({ item, last, onClick, onHover }: { item: Item<'plan'>; last: b
             {cat.label}
           </span>
         </div>
+        {!!p.prep?.length && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <Backpack className="size-4 text-faint" aria-label="챙길 것" />
+            {p.prep.map((x) => (
+              <button
+                key={x.id}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  void patchItem(item, { prep: p.prep!.map((y) => (y.id === x.id ? { ...y, done: !y.done } : y)) })
+                }}
+                className={cx(
+                  'press inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[13px] font-semibold',
+                  x.done ? 'bg-ok/10 text-ok line-through' : 'bg-warn-soft text-warn',
+                )}
+              >
+                {x.done && <Check className="size-3.5" strokeWidth={3} />}
+                {x.text}
+              </button>
+            ))}
+          </div>
+        )}
         {p.memo && <p className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed whitespace-pre-line text-sub">{p.memo}</p>}
         {p.place && (p.place.lat != null || p.place.address) && (
           <a
@@ -463,6 +484,10 @@ function PlanForm({ edit, onClose }: { edit: PlanEdit; onClose: () => void }) {
         <textarea className="field" value={f.memo ?? ''} placeholder="예약 여부, 꼭 먹을 메뉴, 가는 방법 등" onChange={(e) => set({ memo: e.target.value })} />
       </Field>
 
+      <Field label={<>챙길 것 <span className="font-normal text-faint">(알림에서 확인해 드려요)</span></>}>
+        <PrepField value={f.prep ?? []} onChange={(prep) => set({ prep })} />
+      </Field>
+
       {!!bookings?.length && (
         <Field label="연결된 예약">
           <select className="field" value={f.bookingId ?? ''} onChange={(e) => set({ bookingId: e.target.value || undefined })}>
@@ -496,6 +521,90 @@ function PlanForm({ edit, onClose }: { edit: PlanEdit; onClose: () => void }) {
         bias={bias}
         onPick={(place: Place) => set({ place, title: f.title || place.name })}
       />
+    </div>
+  )
+}
+
+// ── 일정의 챙길 것 ────────────────────────────────────────
+const PREP_QUICK = ['여권', '예약 확인서', '카드', '충전기', '우산', '커플룩']
+
+function PrepField({ value, onChange }: { value: Prep[]; onChange: (v: Prep[]) => void }) {
+  const [text, setText] = useState('')
+  const [typing, setTyping] = useState(false)
+  const has = (t: string) => value.some((x) => x.text === t)
+  const add = (t: string) => {
+    const v = t.trim()
+    if (!v || has(v)) return
+    onChange([...value, { id: newId('p'), text: v }])
+  }
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2">
+        {PREP_QUICK.map((t) => (
+          <button
+            type="button"
+            key={t}
+            onClick={() => (has(t) ? onChange(value.filter((x) => x.text !== t)) : add(t))}
+            className={cx('press h-9 rounded-full border px-3 text-[14px] font-medium', has(t) ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-card text-ink')}
+          >
+            {t}
+          </button>
+        ))}
+        {!typing && (
+          <button type="button" onClick={() => setTyping(true)} className="press h-9 rounded-full border border-dashed border-line px-3 text-[14px] font-medium text-sub">
+            + 직접 적기
+          </button>
+        )}
+      </div>
+      {typing && (
+        <div className="mt-2 flex gap-2">
+          <input
+            className="field"
+            autoFocus
+            placeholder="예: 커플룩 B세트, 꽃다발"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                add(text)
+                setText('')
+              }
+            }}
+            enterKeyHint="done"
+          />
+          <Btn
+            icon={Plus}
+            onClick={() => {
+              add(text)
+              setText('')
+            }}
+            disabled={!text.trim()}
+            aria-label="챙길 것 추가"
+          />
+        </div>
+      )}
+      {value.length > 0 && (
+        <ul className="mt-3 overflow-hidden rounded-2xl border border-line">
+          {value.map((x) => (
+            <li key={x.id} className="flex items-center border-b border-line last:border-0">
+              <button
+                type="button"
+                onClick={() => onChange(value.map((y) => (y.id === x.id ? { ...y, done: !y.done } : y)))}
+                className="flex min-h-[46px] flex-1 items-center gap-3 px-3 text-left"
+              >
+                <span className={cx('grid size-6 shrink-0 place-items-center rounded-full border-2', x.done ? 'border-ok bg-ok text-white' : 'border-line')}>
+                  {x.done && <Check className="size-4" strokeWidth={3} />}
+                </span>
+                <span className={cx(x.done && 'text-faint line-through')}>{x.text}</span>
+              </button>
+              <button type="button" aria-label={`${x.text} 빼기`} onClick={() => onChange(value.filter((y) => y.id !== x.id))} className="grid size-11 place-items-center text-faint">
+                <X className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

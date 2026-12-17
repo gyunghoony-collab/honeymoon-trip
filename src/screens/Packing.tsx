@@ -1,7 +1,7 @@
 // 준비물: 사람별로 나눠 체크. 살 것 표시, 가방 이름
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Check, Luggage, Plus, ShoppingCart, Trash2 } from 'lucide-react'
+import { Check, Luggage, Plus, ShoppingCart, Star, Trash2 } from 'lucide-react'
 import { patchItem, removeItem, restoreItem, saveItem, useItems } from '../lib/db'
 import { useTrip } from '../lib/trip'
 import type { Item, MemberId, Pack } from '../lib/types'
@@ -25,6 +25,7 @@ export function PackingPage({ onClose }: { onClose: () => void }) {
   const [text, setText] = useState('')
   const [edit, setEdit] = useState<Item<'pack'> | null>(null)
   const [lastCat, setLastCat] = useState('기타')
+  const [must, setMust] = useState(false)
 
   const list = useMemo(
     () => (packs ?? []).filter((p) => (who === 'all' || p.data.owner === who) && (!buyOnly || p.data.toBuy)),
@@ -46,8 +47,9 @@ export function PackingPage({ onClose }: { onClose: () => void }) {
   const add = async () => {
     const name = text.trim()
     if (!name) return
-    await saveItem('pack', tripId, { name, category: lastCat, owner: who === 'all' ? 'both' : who, done: false, toBuy: buyOnly })
+    await saveItem('pack', tripId, { name, category: lastCat, owner: who === 'all' ? 'both' : who, done: false, toBuy: buyOnly, ...(must ? { must: true } : {}) })
     setText('')
+    setMust(false)
   }
   const addStarter = async () => {
     for (const [name, category, owner] of STARTER) await saveItem('pack', tripId, { name, category, owner, done: false })
@@ -80,6 +82,10 @@ export function PackingPage({ onClose }: { onClose: () => void }) {
         <Empty icon={Luggage} title="준비물이 없어요" desc="아래 칸에 적거나, 유럽 겨울 여행 기본 목록으로 시작해 보세요." action={<Btn variant="soft" onClick={addStarter}>기본 목록 넣기</Btn>} />
       )}
 
+      {packs && packs.length > 0 && (
+        <p className="mb-3 px-1 text-[13px] text-faint">여권처럼 중요한 건 ★ 꼭 챙길 것으로 표시하세요 (추가할 때 ★꼭 누르기, 또는 준비물을 길게 누르기). 출발 전 알림에서 다시 물어봐요.</p>
+      )}
+
       {groups.map(([cat, items]) => (
         <div key={cat} className="mb-4">
           <p className="mb-1.5 px-1 text-[14px] font-bold text-sub">
@@ -88,7 +94,16 @@ export function PackingPage({ onClose }: { onClose: () => void }) {
           <ul className="overflow-hidden rounded-[20px] bg-card shadow-card">
             {items.map((p) => (
               <li key={p.id} className="flex items-center border-b border-line last:border-0">
-                <button onClick={() => patchItem(p, { done: !p.data.done })} className="flex min-h-[52px] flex-1 items-center gap-3 px-4 text-left">
+                <button
+                  onClick={() => patchItem(p, { done: !p.data.done })}
+                  onContextMenu={(e) => {
+                    // 길게 누르면 ★ 꼭 챙길 것 켜기/끄기
+                    e.preventDefault()
+                    void patchItem(p, { must: !p.data.must })
+                    toast(p.data.must ? `"${p.data.name}" 꼭 챙길 것에서 뺐어요` : `"${p.data.name}" ★ 꼭 챙길 것으로 표시했어요`)
+                  }}
+                  className="flex min-h-[52px] flex-1 items-center gap-3 px-4 text-left select-none [-webkit-touch-callout:none]"
+                >
                   <span
                     className={cx(
                       'grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors',
@@ -97,7 +112,10 @@ export function PackingPage({ onClose }: { onClose: () => void }) {
                   >
                     {p.data.done && <Check className="size-4" strokeWidth={3} />}
                   </span>
-                  <span className={cx('min-w-0 flex-1', p.data.done && 'text-faint line-through')}>{p.data.name}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cx(p.data.done && 'text-faint line-through')}>{p.data.name}</span>
+                    {p.data.must && <span className={cx('ml-1.5 inline-block rounded-full bg-[#c0392b14] px-1.5 py-px align-[2px] text-[11px] font-bold text-[#c0392b]', p.data.done && 'opacity-60')}>★ 꼭</span>}
+                  </span>
                 </button>
                 <button onClick={() => setEdit(p)} className="flex h-[52px] items-center gap-1 pr-4 pl-1 text-[12px] font-semibold">
                   {p.data.toBuy && !p.data.done && <span className="rounded-full bg-warn-soft px-2 py-0.5 text-warn">살 것</span>}
@@ -132,6 +150,15 @@ export function PackingPage({ onClose }: { onClose: () => void }) {
               onKeyDown={(e) => e.key === 'Enter' && add()}
               enterKeyHint="done"
             />
+            <button
+              type="button"
+              onClick={() => setMust((v) => !v)}
+              aria-pressed={must}
+              aria-label="꼭 챙길 것"
+              className={cx('press flex h-12 shrink-0 items-center gap-0.5 rounded-2xl px-2.5 text-[13px] font-bold', must ? 'bg-[#c0392b] text-white' : 'bg-card2 text-faint ring-1 ring-line')}
+            >
+              <Star className="size-4" fill={must ? 'currentColor' : 'none'} /> 꼭
+            </button>
             <Btn icon={Plus} onClick={add} disabled={!text.trim()} aria-label="추가" />
           </div>
         </div>
@@ -179,6 +206,12 @@ function PackForm({ item, onClose, cats }: { item: Item<'pack'>; onClose: () => 
       <Field label="어느 가방" hint="예: 캐리어, 기내용, 크로스백">
         <input className="field" value={f.bag ?? ''} onChange={(e) => set({ bag: e.target.value })} />
       </Field>
+      <label className="mb-3 flex items-center gap-3 px-1">
+        <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={!!f.must} onChange={(e) => set({ must: e.target.checked })} />
+        <span>
+          ★ 꼭 챙길 것 <span className="text-[13px] text-sub">(출발 전 알림에서 다시 물어봐요)</span>
+        </span>
+      </label>
       <label className="mb-5 flex items-center gap-3 px-1">
         <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={!!f.toBuy} onChange={(e) => set({ toBuy: e.target.checked })} />
         <span>아직 사야 해요</span>

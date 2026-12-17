@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- 앱 안에서 받은 새 버전의 설치 화면을 열기 위함 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- 알림 받기 (안드로이드 13 이상은 허락 필요) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- 크롬이 설치되어 있는지 확인하기 위함 (안드로이드 11 이상) -->
     <queries>
@@ -65,6 +67,11 @@
 
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
 
+        <!-- 웹 화면의 "알림 켜기"를 누르면 안드로이드 알림 허락 창을 대신 띄움 -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity"
+            android:exported="false" />
+
         <!-- 앱 안에서 바로 업데이트: 웹 화면의 [지금 업데이트] 가 intent://update#Intent;scheme=honeymoontrip;... 로 엽니다.
              받을 주소는 밖에서 받지 않고, 우리 서버에서만 직접 확인해서 받습니다. -->
         <activity
@@ -97,6 +104,8 @@
             android:name="com.google.androidbrowserhelper.trusted.DelegationService"
             android:enabled="true"
             android:exported="true">
+            <!-- 알림창에 보이는 작은 아이콘 -->
+            <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/ic_notification" />
             <intent-filter>
                 <action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE" />
                 <category android:name="android.intent.category.DEFAULT" />

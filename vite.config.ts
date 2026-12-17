@@ -40,6 +40,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // 알림 받기·누르기 처리 (public/push-sw.js)
+        importScripts: ['/push-sw.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//, /\.apk$/],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],

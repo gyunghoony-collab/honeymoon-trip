@@ -10,7 +10,8 @@ import { startSync, syncNow, useSyncState } from './lib/sync'
 import { pushBack } from './lib/back'
 import { AppUpdate } from './components/AppUpdate'
 import { Sidebar } from './components/Sidebar'
-import { setMorePage } from './lib/morePage'
+import { setMorePage, type MorePage } from './lib/morePage'
+import { reportTimezone } from './lib/notify'
 import { TripProvider } from './lib/trip'
 import type { Member, Place, Plan } from './lib/types'
 import { AuthGate, Login, Splash } from './components/Auth'
@@ -63,13 +64,17 @@ function Main({ info }: { info: MeInfo }) {
     const t = new URLSearchParams(location.search).get('tab') as Tab | null
     return t && TABS.some((x) => x.id === t) ? t : 'today'
   })
-  const [planFocus, setPlanFocus] = useState<string | undefined>()
+  const [planFocus, setPlanFocus] = useState<string | undefined>(() => new URLSearchParams(location.search).get('date') || undefined)
   const [shareEdit, setShareEdit] = useState<PlanEdit | null>(null)
 
   useEffect(() => {
     if (syncStarted) return
     syncStarted = true
     startSync()
+    void reportTimezone()
+    // 알림을 눌러 열었을 때: ?page=pack 같은 더보기 하위 화면 열기
+    const page = new URLSearchParams(location.search).get('page')
+    if (page) setMorePage(page as MorePage)
   }, [])
 
   // 화면을 옮길 때마다 뒤로가기 한 칸: 누르면 바로 직전 화면(탭·날짜)으로
@@ -85,6 +90,23 @@ function Main({ info }: { info: MeInfo }) {
     setPlanFocus(focus)
     setTab(t)
   }
+
+  // 앱이 열려 있을 때 알림을 누르면 서비스워커가 알려 줌 → 그 화면으로 이동
+  useEffect(() => {
+    const sw = navigator.serviceWorker
+    if (!sw) return
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type !== 'open') return
+      const q = new URL(e.data.url, location.origin).searchParams
+      const t = q.get('tab') as Tab | null
+      if (!t || !TABS.some((x) => x.id === t)) return
+      setMorePage((q.get('page') as MorePage) || null)
+      move(t, q.get('date') || undefined)
+    }
+    sw.addEventListener('message', onMsg)
+    return () => sw.removeEventListener('message', onMsg)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // 공유로 들어온 장소 → "가고 싶은 곳"에 추가하는 창 열기
   useEffect(() => {
@@ -116,7 +138,7 @@ function Main({ info }: { info: MeInfo }) {
       <div className="flex h-dvh">
         <Sidebar tab={tab} onTab={(t) => move(t, t === 'plans' ? undefined : view.current.planFocus)} />
         <div className="flex min-w-0 flex-1 flex-col">
-        <main className="min-h-0 flex-1 overflow-y-auto" key={tab}>
+        <main className="min-h-0 flex-1 overflow-y-auto" key={tab === 'plans' ? `plans-${planFocus ?? ''}` : tab}>
           {tab === 'today' && <TodayScreen go={go} />}
           {tab === 'plans' && <PlansScreen focus={planFocus} />}
           {tab === 'map' && <MapScreen />}

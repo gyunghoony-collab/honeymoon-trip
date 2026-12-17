@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
-  ChevronRight, ClipboardCheck, Copy, Download, Map as MapIcon, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet,
+  Bell, ChevronRight, ClipboardCheck, Copy, Download, Map as MapIcon, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet,
 } from 'lucide-react'
 import type { MeInfo } from '../App'
 import { api } from '../lib/api'
@@ -22,6 +22,7 @@ import { BackupsPage } from './Backups'
 import { manualCheck, readUpdate, useAppUpdate } from '../lib/appUpdate'
 import { CHECKLIST_TOTAL, ChecklistPage, checklistDone } from './Checklist'
 import { OfflineMapsPage } from './OfflineMaps'
+import { NotifyPage } from './Notify'
 import { setMorePage, useMorePage } from '../lib/morePage'
 
 
@@ -71,7 +72,8 @@ export function MoreScreen({ info }: { info: MeInfo }) {
 
         <SectionTitle>여행</SectionTitle>
         <List>
-          <Row icon={Settings} title="여행 설정" sub={`${trip.data.name} · ${shortDate(trip.data.start)}~${shortDate(trip.data.end)}`} onClick={() => setSheet('trip')} />
+          <Row icon={Bell} title="알림" sub="여행 시작·출발 전·일정 전에 휴대폰으로 알려 줘요" onClick={() => setPage('notify')} />
+          <Row icon={Settings} title="여행 설정"sub={`${trip.data.name} · ${shortDate(trip.data.start)}~${shortDate(trip.data.end)}`} onClick={() => setSheet('trip')} />
           <Row icon={MapIcon} title="도시별 지도 미리 받기" sub="인터넷 없이도 지도가 보이게" onClick={() => setPage('maps')} />
           <Row icon={Plane} title="여행 바꾸기·새로 만들기" sub={`여행 ${trips?.length ?? 0}개`} onClick={() => setSheet('trips')} />
         </List>
@@ -126,6 +128,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
       {page === 'backup' && <BackupsPage onClose={() => setPage(null)} />}
       {page === 'check' && <ChecklistPage onClose={() => setPage(null)} />}
       {page === 'maps' && <OfflineMapsPage onClose={() => setPage(null)} />}
+      {page === 'notify' && <NotifyPage onClose={() => setPage(null)} />}
 
       <TripSheet open={sheet === 'trip'} trip={trip} onClose={() => setSheet(null)} />
       <TripPicker open={sheet === 'trips'} onClose={() => setSheet(null)} currentId={trip.id} />

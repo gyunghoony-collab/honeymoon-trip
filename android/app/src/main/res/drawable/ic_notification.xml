@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 알림창 왼쪽 위 작은 아이콘 (티켓 모양, 안드로이드가 흰색 한 가지로 칠함) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M4,6H20A2,2 0 0 1 22,8V10.5A1.5,1.5 0 0 0 22,13.5V16A2,2 0 0 1 20,18H4A2,2 0 0 1 2,16V13.5A1.5,1.5 0 0 0 2,10.5V8A2,2 0 0 1 4,6Z M10,15.6C9.4,15.1 6.4,13.3 6.4,11.2C6.4,9.8 7.4,9 8.4,9C9.2,9 9.8,9.5 10,10.1C10.2,9.5 10.8,9 11.6,9C12.6,9 13.6,9.8 13.6,11.2C13.6,13.3 10.6,15.1 10,15.6Z M16,8.5H17V9.9H16Z M16,11.3H17V12.7H16Z M16,14.1H17V15.5H16Z" />
+</vector>

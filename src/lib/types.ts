@@ -31,7 +31,10 @@ export type Plan = {
   order?: number
   done?: boolean
   bookingId?: string
+  /** 이 일정에 챙길 것 (안 챙긴 게 있으면 알림으로 알려 줌) */
+  prep?: Prep[]
 }
+export type Prep = { id: string; text: string; done?: boolean }
 
 export type BookingType = 'flight' | 'train' | 'hotel' | 'tour' | 'ticket' | 'restaurant' | 'bus' | 'car' | 'insurance' | 'etc'
 export type Booking = {
@@ -50,7 +53,16 @@ export type Booking = {
   payAtPlace?: string // 현장 결제 메모 (예: 도시세 20유로)
 }
 
-export type Pack = { name: string; category: string; owner: MemberId | 'both'; done: boolean; toBuy?: boolean; bag?: string }
+export type Pack = {
+  name: string
+  category: string
+  owner: MemberId | 'both'
+  done: boolean
+  toBuy?: boolean
+  bag?: string
+  /** ★ 꼭 챙길 것 (출발 전 알림에서 다시 물어봄) */
+  must?: boolean
+}
 
 export type Look = { top?: string; bottom?: string; shoes?: string; acc?: string }
 export type Outfit = { date: string; title?: string; a: Look; b: Look; memo?: string; photos?: string[] }
