@@ -18,6 +18,7 @@ import {
 } from './auth.ts'
 import { listBackups, makeBackup, restoreBackup, startBackupSchedule } from './backup.ts'
 import { importLegacy } from './legacy.ts'
+import { apkFile, latestRelease, readApk } from './appRelease.ts'
 
 const PROD = process.env.NODE_ENV === 'production'
 const DIST = join(process.cwd(), 'dist')
@@ -359,13 +360,19 @@ app.post('/api/backups/restore', async (c) => {
   }
 })
 
-// 안드로이드 앱의 최신 버전 정보 (GitHub Actions 가 새 버전을 만들 때 public/app-version.json 을 같이 바꿈)
+// 안드로이드 앱의 최신 버전 정보 (GitHub Release 에서 읽음, server/appRelease.ts)
 // 앱 안의 업데이트 창이 로그인 없이 읽어요. 버전·달라진 점·파일 크기·지문만 있고 개인 정보는 없습니다.
-app.get('/api/app/latest', (c) => {
-  const file = join(DIST, 'app-version.json')
-  if (!existsSync(file)) return c.json({ error: '아직 버전 정보가 없어요.' }, 404)
+app.get('/api/app/latest', async (c) => {
   c.header('cache-control', 'no-cache')
-  return c.body(readFileSync(file, 'utf8'), 200, { 'content-type': 'application/json; charset=utf-8' })
+  try {
+    const r = await latestRelease()
+    if (!r.sha256) await apkFile().catch(() => {}) // 지문이 없으면 파일을 받아 계산
+    const { assetUrl: _skip, ...info } = r
+    return c.json(info)
+  } catch (e) {
+    console.error('최신 버전 확인 실패', e)
+    return c.json({ error: '최신 버전 정보를 가져오지 못했어요.' }, 503)
+  }
 })
 
 app.all('/api/*', (c) => c.json({ error: 'not found' }, 404))
@@ -385,15 +392,19 @@ app.get('/.well-known/assetlinks.json', (c) => {
   ])
 })
 
-// 설치 파일 내려받기 (public/honeymoon-trip.apk → dist 로 복사됨)
-app.get('/honeymoon-trip.apk', (c) => {
-  const file = join(DIST, 'honeymoon-trip.apk')
-  if (!existsSync(file)) return c.text('설치 파일이 아직 준비되지 않았어요.', 404)
-  return c.body(readFileSync(file), 200, {
-    'content-type': 'application/vnd.android.package-archive',
-    'content-disposition': 'attachment; filename="honeymoon-trip.apk"',
-    'cache-control': 'no-cache',
-  })
+// 설치 파일 내려받기: 최신 Release 의 APK (서버 볼륨에 받아 둔 것). 다른 주소로 넘기지 않고 직접 줍니다.
+app.get('/honeymoon-trip.apk', async (c) => {
+  try {
+    const file = await apkFile()
+    return c.body(readApk(file), 200, {
+      'content-type': 'application/vnd.android.package-archive',
+      'content-disposition': 'attachment; filename="honeymoon-trip.apk"',
+      'cache-control': 'no-cache',
+    })
+  } catch (e) {
+    console.error('APK 준비 실패', e)
+    return c.text('설치 파일을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.', 503)
+  }
 })
 
 // ── 화면 파일 ─────────────────────────────────────────────

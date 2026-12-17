@@ -2,8 +2,8 @@
 # - android/ 폴더가 바뀌면(또는 Actions 화면에서 "Run workflow") 실행됩니다.
 # - 버전은 android/version.properties 한 곳에서 정합니다. 그 버전의 Release(v버전)가 아직 없으면:
 #     1) 같은 서명 키로 APK 를 만들고  2) 서명 지문이 지금 앱과 같은지 확인하고
-#     3) GitHub Release(v버전)를 만들고 android/whatsnew.txt 를 본문에 넣고
-#     4) public/honeymoon-trip.apk 와 public/app-version.json 을 바꿔 커밋 → Railway 가 배포 → 앱이 새 버전을 알게 됨
+#     3) GitHub Release(v버전, '최신')를 만들고 android/whatsnew.txt 를 본문에 넣습니다.
+#     → 서버(server/appRelease.ts)가 releases/latest 를 읽어 앱에 새 버전을 알리고 APK 를 전달합니다 (커밋·재배포 필요 없음)
 #   Release 가 이미 있으면 APK 를 만들어 확인만 합니다(배포 안 함).
 # - 서명 키는 저장소가 아니라 GitHub 비밀 저장소(Settings → Secrets and variables → Actions)에 있습니다.
 #   ANDROID_KEYSTORE_BASE64 : 서명 키 파일(base64) · ANDROID_KEYSTORE_PASSWORD : 서명 키 비밀번호
@@ -49,7 +49,9 @@ jobs:
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           if gh release view "v$NAME" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
-          PREV=$(jq -r '.versionCode // 0' public/app-version.json 2>/dev/null || echo 0)
+          LATEST=$(gh release view --json tagName --jq .tagName 2>/dev/null | sed 's/^v//')
+          PREV=0
+          if echo "$LATEST" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then IFS=. read -r X Y Z <<< "$LATEST"; PREV=$((X*10000 + Y*100 + Z)); fi
           echo "prev=$PREV" >> "$GITHUB_OUTPUT"
           echo "버전 $NAME (versionCode $CODE), 지금 배포된 versionCode $PREV"
         env:
@@ -131,26 +133,3 @@ jobs:
             --title "신혼여행 앱 v$NAME" \
             --notes-file android/whatsnew.txt \
             --latest
-
-      - name: 서버의 최신 버전 정보 바꾸기 (public/ 에 커밋 → Railway 배포)
-        if: steps.go.outputs.publish == 'true'
-        env:
-          NAME: ${{ steps.v.outputs.name }}
-          CODE: ${{ steps.v.outputs.code }}
-        run: |
-          cp honeymoon-trip.apk public/honeymoon-trip.apk
-          SIZE=$(stat -c %s public/honeymoon-trip.apk)
-          SHA=$(sha256sum public/honeymoon-trip.apk | awk '{print $1}')
-          jq -n --arg name "$NAME" --argjson code "$CODE" --argjson size "$SIZE" --arg sha "$SHA" \
-            --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --rawfile notes android/whatsnew.txt \
-            '{versionName:$name, versionCode:$code, notes:($notes | split("\n") | map(select(length>0))), size:$size, sha256:$sha, url:"/honeymoon-trip.apk", publishedAt:$at}' \
-            > public/app-version.json
-          cat public/app-version.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/honeymoon-trip.apk public/app-version.json
-          git commit -m "안드로이드 앱 v$NAME 배포 (자동)"
-          for i in 1 2 3; do
-            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
-            sleep 5
-          done
