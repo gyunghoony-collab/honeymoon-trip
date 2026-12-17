@@ -42,7 +42,7 @@ export function TodayScreen({ go }: { go: (t: Tab, date?: string) => void }) {
         title={phase === 'during' ? `${dayNo(today)}일차 · ${cityOf(today) || '여행 중'}` : t.name}
         sub={phase === 'during' ? longDate(today) : '우리 둘의 여행'}
         right={
-          <button onClick={() => setPicker(true)} className="press flex h-9 shrink-0 items-center gap-1 rounded-full bg-card px-3 text-[13px] font-semibold text-sub ring-1 ring-line" aria-label="여행 바꾸기">
+          <button onClick={() => setPicker(true)} className="press flex h-9 shrink-0 items-center gap-1 rounded-full bg-card px-3 text-[13px] font-semibold text-sub ring-1 ring-line lg:hidden" aria-label="여행 바꾸기">
             <Plane className="size-4 text-accent" />
             {(trips?.length ?? 0) > 1 ? `여행 ${trips!.length}개` : '여행'}
             <ChevronDown className="size-3.5" />
@@ -50,7 +50,7 @@ export function TodayScreen({ go }: { go: (t: Tab, date?: string) => void }) {
         }
       />
       <TripPicker open={picker} onClose={() => setPicker(false)} currentId={tripId} />
-      <div className="mx-auto max-w-xl px-4">
+      <div className="mx-auto max-w-xl px-4 lg:mx-0 lg:max-w-[1280px] lg:px-8">
         {phase === 'before' && <Before plans={plans} bookings={bookings} packs={packs} weather={weather} wxCity={wxCity} go={go} route={route} onBooking={setBooking} />}
         {phase === 'during' && (
           <During
@@ -97,12 +97,13 @@ function Before({
   const firstDay = sortPlans((plans ?? []).filter((p) => p.data.date === t.start))
 
   return (
-    <>
-      <div className="relative mt-1 overflow-hidden rounded-[26px] bg-accent p-5 text-accent-ink shadow-card">
+    <TwoCols>
+      <div>
+      <div className="relative mt-1 overflow-hidden rounded-[26px] bg-accent p-5 text-accent-ink shadow-card lg:p-7">
         <div className="absolute -top-10 -right-8 size-40 rounded-full bg-white/10" />
         <div className="absolute -right-2 -bottom-14 size-32 rounded-full bg-white/10" />
         <p className="text-[15px] font-semibold opacity-90">출발까지</p>
-        <p className="text-[56px] leading-none font-black tabular">D-{dday}</p>
+        <p className="text-[56px] leading-none font-black tabular lg:text-[72px]">D-{dday}</p>
         <p className="mt-3 text-[15px] font-semibold opacity-95">
           {shortDate(t.start)} ~ {shortDate(t.end)} · {days.length - 1}박 {days.length}일
         </p>
@@ -194,11 +195,13 @@ function Before({
           <ChevronRight className="size-5 text-faint" />
         </button>
       </Card>
+      </div>
 
+      <div>
       {tripWx.length > 0 && (
         <>
           <SectionTitle>{wxCity} 날씨 예보</SectionTitle>
-          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
             {tripWx.map((w) => (
               <WeatherChip key={w.date} w={w} />
             ))}
@@ -223,8 +226,14 @@ function Before({
           </Card>
         </>
       )}
-    </>
+      </div>
+    </TwoCols>
   )
+}
+
+/** 휴대폰에서는 위아래로 차례대로, 컴퓨터에서는 왼쪽·오른쪽 두 칸으로 */
+function TwoCols({ children }: { children: React.ReactNode }) {
+  return <div className="lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:[&>div>*:first-child]:mt-1">{children}</div>
 }
 
 /** 빠진 준비 찾기: 교통편 없는 이동일, 장소 안 정한 식사, 서류 없는 예약 */
@@ -280,7 +289,8 @@ function During({
 
   const done = list.filter((p) => p.data.done).length
   return (
-    <>
+    <TwoCols>
+      <div>
       <div className="relative mt-1 overflow-hidden rounded-[26px] p-5 text-white shadow-card" style={{ background: cityColor(city) ?? 'var(--accent)' }}>
         <div className="absolute -top-10 -right-8 size-40 rounded-full bg-white/10" />
         <div className="absolute -right-2 -bottom-14 size-32 rounded-full bg-white/10" />
@@ -338,6 +348,9 @@ function During({
         </>
       )}
 
+      </div>
+
+      <div>
       <SectionTitle right={<MoreLink onClick={() => go('plans', today)} />}>오늘 일정 {list.length}개</SectionTitle>
       {list.length ? (
         <Card className="!py-1">
@@ -383,7 +396,8 @@ function During({
           </Card>
         </>
       )}
-    </>
+      </div>
+    </TwoCols>
   )
 }
 

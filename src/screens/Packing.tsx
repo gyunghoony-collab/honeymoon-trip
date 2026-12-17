@@ -112,8 +112,8 @@ export function PackingPage({ onClose }: { onClose: () => void }) {
         </div>
       ))}
 
-      <div className="pb-safe fixed inset-x-0 bottom-0 z-10 border-t border-line bg-card/95 backdrop-blur">
-        <div className="mx-auto max-w-xl px-4 pt-2.5">
+      <div className="pb-safe fixed inset-x-0 bottom-0 z-10 border-t border-line bg-card/95 backdrop-blur lg:left-[248px]">
+        <div className="mx-auto max-w-xl px-4 pt-2.5 lg:mx-0 lg:max-w-4xl lg:px-8 lg:pb-3">
           {cats.length > 0 && (
             <div className="no-scrollbar mb-2 flex gap-1.5 overflow-x-auto">
               {[...new Set([...cats, '기타'])].map((c) => (

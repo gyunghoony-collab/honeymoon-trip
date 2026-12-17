@@ -1,4 +1,4 @@
-// 앱의 뼈대: 로그인 확인 → 여행 고르기 → 하단 탭 5개
+// 앱의 뼈대: 로그인 확인 → 여행 고르기 → 하단 탭 5개 (컴퓨터처럼 넓은 화면에서는 왼쪽 메뉴)
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Toaster, toast } from 'sonner'
@@ -9,6 +9,8 @@ import { api } from './lib/api'
 import { startSync, syncNow, useSyncState } from './lib/sync'
 import { pushBack } from './lib/back'
 import { AppUpdate } from './components/AppUpdate'
+import { Sidebar } from './components/Sidebar'
+import { setMorePage } from './lib/morePage'
 import { TripProvider } from './lib/trip'
 import type { Member, Place, Plan } from './lib/types'
 import { AuthGate, Login, Splash } from './components/Auth'
@@ -111,7 +113,9 @@ function Main({ info }: { info: MeInfo }) {
 
   return (
     <TripProvider trip={trip} members={info.members} me={info.me}>
-      <div className="flex h-dvh flex-col">
+      <div className="flex h-dvh">
+        <Sidebar tab={tab} onTab={(t) => move(t, t === 'plans' ? undefined : view.current.planFocus)} />
+        <div className="flex min-w-0 flex-1 flex-col">
         <main className="min-h-0 flex-1 overflow-y-auto" key={tab}>
           {tab === 'today' && <TodayScreen go={go} />}
           {tab === 'plans' && <PlansScreen focus={planFocus} />}
@@ -119,12 +123,15 @@ function Main({ info }: { info: MeInfo }) {
           {tab === 'bookings' && <BookingsScreen />}
           {tab === 'more' && <MoreScreen info={info} />}
         </main>
-        <nav className="pb-safe shrink-0 border-t border-line bg-card/95 backdrop-blur">
+        <nav className="pb-safe shrink-0 border-t border-line bg-card/95 backdrop-blur lg:hidden">
           <div className="mx-auto flex max-w-xl">
             {TABS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
-                onClick={() => move(id, id === 'plans' ? undefined : view.current.planFocus)}
+                onClick={() => {
+                  setMorePage(null)
+                  move(id, id === 'plans' ? undefined : view.current.planFocus)
+                }}
                 className={cx('flex h-[60px] flex-1 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold', tab === id ? 'text-accent' : 'text-faint')}
               >
                 <span className={cx('grid h-7 w-14 place-items-center rounded-full transition-colors', tab === id && 'bg-accent-soft')}>
@@ -135,6 +142,7 @@ function Main({ info }: { info: MeInfo }) {
             ))}
           </div>
         </nav>
+        </div>
       </div>
       <PlanSheet edit={shareEdit} onClose={() => setShareEdit(null)} />
       <Sheet open={sync.needLogin} onClose={() => {}} title="다시 로그인해 주세요">

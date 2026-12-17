@@ -4,10 +4,12 @@ import { toast } from 'sonner'
 import { CalendarDays, GripVertical, Heart, MapPin, Navigation, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { patchItem, removeItem, restoreItem, saveItem, useItems } from '../lib/db'
 import { SLOT_LABEL, longDate, prettyTime, shortDate, sortMinutes } from '../lib/dates'
-import { BOOKING_TYPES, PLAN_CATS, directionsUrl } from '../lib/labels'
+import { BOOKING_TYPES, DAY_COLORS, PLAN_CATS, cityColor, directionsUrl } from '../lib/labels'
 import { cityCenter } from '../lib/live'
 import { useTrip } from '../lib/trip'
 import { useBackSteps } from '../lib/back'
+import { useWide } from '../lib/wide'
+import { DayMap } from '../components/DayMap'
 import type { Item, Place, Plan, PlanCategory, Slot } from '../lib/types'
 import { Header } from '../components/Header'
 import { PlacePicker } from '../components/PlacePicker'
@@ -80,6 +82,10 @@ export function PlansScreen({ focus }: { focus?: string }) {
   const [edit, setEdit] = useState<PlanEdit | null>(null)
   const [cityDay, setCityDay] = useState<string | null>(null)
   const [booking, setBooking] = useState<Item<'booking'> | null>(null)
+  const wide = useWide()
+  const [hover, setHover] = useState<string | null>(null)
+  const addNew = () =>
+    setEdit({ data: { date, time: '', slot: '', title: '', category: date ? 'sight' : 'food', place: null, memo: '', order: list.length } })
 
   const counts = useMemo(() => {
     const m: Record<string, number> = {}
@@ -111,9 +117,56 @@ export function PlansScreen({ focus }: { focus?: string }) {
   }, [sel])
 
   return (
-    <div className="pb-32">
-      <Header title="일정" sub={date ? `${dayNo(date)}일차 · ${cityOf(date) || '도시 미정'}` : '날짜 안 정한 곳'} />
-      <div ref={chipsRef} className="no-scrollbar sticky top-[calc(60px+env(safe-area-inset-top))] z-10 flex gap-2 overflow-x-auto bg-bg/95 px-5 pt-1 pb-3 backdrop-blur">
+    <div className="pb-32 lg:flex lg:h-full lg:pb-0">
+      {/* 컴퓨터 화면: 왼쪽 날짜 목록 */}
+      <aside className="hidden w-[228px] shrink-0 flex-col overflow-y-auto border-r border-line/70 px-3 pt-6 pb-6 lg:flex">
+        <p className="px-2 text-[13px] font-semibold text-faint">
+          {days.length}일 · 일정 {plans?.length ?? 0}개
+        </p>
+        <h2 className="mb-3 px-2 text-[26px] font-extrabold">일정</h2>
+        {days.map((d) => {
+          const on = d === sel
+          return (
+            <button
+              key={d}
+              onClick={() => pick(d)}
+              className={cx('flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left', on ? 'bg-card shadow-card ring-1 ring-line' : 'hover:bg-card/70')}
+            >
+              <span className="h-8 w-1.5 shrink-0 rounded-full" style={{ background: cityColor(cityOf(d)) ?? 'var(--line)' }} />
+              <span className="min-w-0 flex-1">
+                <b className={cx('block text-[15px] tabular', d === today && 'text-accent')}>
+                  {dayNo(d)}일차 · {shortDate(d).split(' ')[0]}
+                </b>
+                <span className="block truncate text-[12.5px] text-sub">
+                  {cityOf(d) || '도시 미정'} · {counts[d] ? `일정 ${counts[d]}개` : <span className="text-warn">비어 있음</span>}
+                </span>
+              </span>
+            </button>
+          )
+        })}
+        <button
+          onClick={() => pick(WISH)}
+          className={cx('mt-2 flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left', sel === WISH ? 'bg-card shadow-card ring-1 ring-line' : 'hover:bg-card/70')}
+        >
+          <Heart className="ml-0.5 size-5 shrink-0 text-accent" />
+          <span className="flex-1 text-[15px] font-bold">가고 싶은 곳</span>
+          <span className="text-[12px] text-faint">{counts[WISH] ?? 0}곳</span>
+        </button>
+      </aside>
+
+      <div className="lg:min-w-0 lg:flex-1 lg:overflow-y-auto lg:pb-16">
+      <Header
+        title={wide ? (date ? longDate(date) : '가고 싶은 곳') : '일정'}
+        sub={date ? `${dayNo(date)}일차 · ${cityOf(date) || '도시 미정'}` : '날짜 안 정한 곳'}
+        right={
+          <div className="hidden lg:block">
+            <Btn icon={Plus} onClick={addNew}>
+              {date ? '일정 추가' : '장소 추가'}
+            </Btn>
+          </div>
+        }
+      />
+      <div ref={chipsRef} className="no-scrollbar sticky top-[calc(60px+env(safe-area-inset-top))] z-10 flex lg:hidden gap-2 overflow-x-auto bg-bg/95 px-5 pt-1 pb-3 backdrop-blur">
         {days.map((d) => {
           const on = d === sel
           return (
@@ -148,10 +201,10 @@ export function PlansScreen({ focus }: { focus?: string }) {
         </button>
       </div>
 
-      <div className="mx-auto max-w-xl px-4">
+      <div className="mx-auto max-w-xl px-4 lg:mx-0 lg:max-w-3xl lg:px-8">
         {date ? (
           <button onClick={() => setCityDay(date)} className="press mb-3 flex items-center gap-1.5 px-1 text-[15px] font-semibold text-sub">
-            {longDate(date)} · <span className="text-ink">{cityOf(date) || '도시 정하기'}</span>
+            {wide ? '머무는 도시' : longDate(date)} · <span className="text-ink">{cityOf(date) || '도시 정하기'}</span>
             <Pencil className="size-3.5 text-faint" />
           </button>
         ) : (
@@ -194,21 +247,38 @@ export function PlansScreen({ focus }: { focus?: string }) {
             <SortableContext items={list.map((p) => p.id)} strategy={verticalListSortingStrategy}>
               <ol className="relative">
                 {list.map((p, i) => (
-                  <PlanRow key={p.id} item={p} last={i === list.length - 1} onClick={() => setEdit({ id: p.id, data: p.data })} />
+                  <PlanRow
+                    key={p.id}
+                    item={p}
+                    last={i === list.length - 1}
+                    onClick={() => setEdit({ id: p.id, data: p.data })}
+                    onHover={wide ? (on) => setHover(on ? p.id : null) : undefined}
+                  />
                 ))}
               </ol>
             </SortableContext>
           </DndContext>
         )}
+        {wide && list.length > 1 && <p className="mt-2 px-1 text-[13px] text-faint">끌어서 순서를 바꾸고, 일정에 마우스를 올리면 지도에서 그 장소가 커져요.</p>}
+      </div>
       </div>
 
-      <Fab
-        icon={Plus}
-        label={date ? '일정 추가' : '장소 추가'}
-        onClick={() =>
-          setEdit({ data: { date, time: '', slot: '', title: '', category: date ? 'sight' : 'food', place: null, memo: '', order: list.length } })
-        }
-      />
+      {/* 컴퓨터 화면: 오른쪽 그날 지도 */}
+      {wide && (
+        <div className="w-[36%] max-w-[600px] min-w-[340px] shrink-0 py-5 pr-5">
+          <DayMap
+            list={list}
+            color={date ? DAY_COLORS[(dayNo(date) - 1 + DAY_COLORS.length) % DAY_COLORS.length] : '#7a6d5e'}
+            hoverId={hover}
+            onPick={(p) => setEdit({ id: p.id, data: p.data })}
+            label={date ? `${dayNo(date)}일차 ${cityOf(date)}`.trim() : '가고 싶은 곳'}
+          />
+        </div>
+      )}
+
+      <div className="lg:hidden">
+        <Fab icon={Plus} label={date ? '일정 추가' : '장소 추가'} onClick={addNew} />
+      </div>
       <PlanSheet edit={edit} onClose={() => setEdit(null)} />
       <DayCitySheet date={cityDay} onClose={() => setCityDay(null)} />
       <BookingDetailSheet item={booking} onClose={() => setBooking(null)} />
@@ -216,7 +286,7 @@ export function PlansScreen({ focus }: { focus?: string }) {
   )
 }
 
-function PlanRow({ item, last, onClick }: { item: Item<'plan'>; last: boolean; onClick: () => void }) {
+function PlanRow({ item, last, onClick, onHover }: { item: Item<'plan'>; last: boolean; onClick: () => void; onHover?: (on: boolean) => void }) {
   const p = item.data
   const cat = PLAN_CATS[p.category] ?? PLAN_CATS.etc
   const when = whenLabel(p)
@@ -224,6 +294,8 @@ function PlanRow({ item, last, onClick }: { item: Item<'plan'>; last: boolean; o
   return (
     <li
       ref={setNodeRef}
+      onMouseEnter={() => onHover?.(true)}
+      onMouseLeave={() => onHover?.(false)}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cx('relative flex gap-3', isDragging && 'z-20 opacity-90 [&_.plan-card]:shadow-lg [&_.plan-card]:ring-2 [&_.plan-card]:ring-accent')}
     >

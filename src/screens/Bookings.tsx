@@ -62,7 +62,7 @@ export function BookingsScreen() {
   return (
     <div className="pb-32">
       <Header title="예약" sub={`${bookings?.length ?? 0}건 · 사진은 휴대폰에도 저장돼요`} />
-      <div className="mx-auto max-w-xl px-4">
+      <div className="mx-auto max-w-xl px-4 lg:mx-0 lg:max-w-[1180px] lg:px-8">
         {missing.length > 0 && (
           <div className="mb-3 flex gap-3 rounded-[20px] bg-warn-soft p-4 text-warn">
             <TriangleAlert className="mt-0.5 size-5 shrink-0" />
@@ -76,7 +76,7 @@ export function BookingsScreen() {
         {bookings && bookings.length === 0 && (
           <Empty icon={Ticket} title="아직 예약이 없어요" desc="숙소·기차·입장권 바우처를 사진으로 넣어 두면 인터넷이 없어도 바로 꺼내 볼 수 있어요." />
         )}
-        <div className="space-y-2.5">
+        <div className="space-y-2.5 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
           {upcoming.map((b) => (
             <BookingCard key={b.id} item={b} onClick={() => setDetail(b)} />
           ))}
@@ -84,7 +84,7 @@ export function BookingsScreen() {
         {past.length > 0 && (
           <>
             <SectionTitle>지난 예약</SectionTitle>
-            <div className="space-y-2.5 opacity-70">
+            <div className="space-y-2.5 opacity-70 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
               {past.map((b) => (
                 <BookingCard key={b.id} item={b} onClick={() => setDetail(b)} />
               ))}

@@ -26,7 +26,7 @@ export function Sheet({
         <Drawer.Content
           aria-describedby={undefined}
           className={cx(
-            'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-w-xl flex-col rounded-t-[26px] bg-card outline-none',
+            'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-w-xl flex-col rounded-t-[26px] bg-card outline-none lg:left-[248px]',
             full ? 'h-[94dvh]' : 'max-h-[94dvh]',
           )}
         >
@@ -49,16 +49,16 @@ export function Sheet({
 export function SubPage({ title, onClose, right, children }: { title: ReactNode; onClose: () => void; right?: ReactNode; children: ReactNode }) {
   useBackHandler(true, onClose)
   return (
-    <div className="fixed inset-0 z-30 flex flex-col bg-bg fade-up">
+    <div className="fixed inset-0 z-30 flex flex-col bg-bg fade-up lg:left-[248px]">
       <header className="pt-safe shrink-0 border-b border-line/60 bg-bg/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-xl items-center gap-1 px-2">
+        <div className="mx-auto flex h-14 max-w-xl items-center gap-1 px-2 lg:mx-0 lg:h-16 lg:max-w-4xl lg:px-6">
           <IconBtn icon={ChevronLeft} label="뒤로" onClick={onClose} />
           <h1 className="flex-1 truncate text-[18px] font-bold">{title}</h1>
           {right}
         </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-xl px-4 pt-4 pb-28">{children}</div>
+        <div className="mx-auto max-w-xl px-4 pt-4 pb-28 lg:mx-0 lg:max-w-4xl lg:px-8">{children}</div>
       </div>
     </div>
   )
@@ -114,7 +114,7 @@ export function Fab({ onClick, label, icon: Icon }: { onClick: () => void; label
   return (
     <button
       onClick={onClick}
-      className="press fixed right-4 bottom-[calc(76px+env(safe-area-inset-bottom))] z-20 flex h-14 items-center gap-2 rounded-full bg-accent pr-5 pl-4 font-semibold text-accent-ink shadow-lg"
+      className="press fixed right-4 bottom-[calc(76px+env(safe-area-inset-bottom))] z-20 flex h-14 lg:right-8 lg:bottom-8 items-center gap-2 rounded-full bg-accent pr-5 pl-4 font-semibold text-accent-ink shadow-lg"
     >
       <Icon className="size-6" />
       {label}

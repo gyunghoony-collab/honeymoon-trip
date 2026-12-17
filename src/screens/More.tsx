@@ -22,17 +22,13 @@ import { BackupsPage } from './Backups'
 import { manualCheck, readUpdate, useAppUpdate } from '../lib/appUpdate'
 import { CHECKLIST_TOTAL, ChecklistPage, checklistDone } from './Checklist'
 import { OfflineMapsPage } from './OfflineMaps'
+import { setMorePage, useMorePage } from '../lib/morePage'
 
-type Page = 'pack' | 'expense' | 'outfit' | 'note' | 'backup' | 'check' | 'maps' | null
-let lastPage: Page = null
 
 export function MoreScreen({ info }: { info: MeInfo }) {
   const { trip, tripId } = useTrip()
-  const [page, setPageState] = useState<Page>(lastPage)
-  const setPage = (p: Page) => {
-    lastPage = p
-    setPageState(p)
-  }
+  const page = useMorePage()
+  const setPage = setMorePage
   const [sheet, setSheet] = useState<'trip' | 'account' | 'trips' | 'apk' | null>(null)
   const sync = useSyncState()
   const packs = useItems('pack', tripId)
@@ -65,8 +61,8 @@ export function MoreScreen({ info }: { info: MeInfo }) {
   return (
     <div className="pb-10">
       <Header title="더보기" sub={`${info.me.name}님으로 로그인`} />
-      <div className="mx-auto max-w-xl px-4">
-        <div className="grid grid-cols-2 gap-2.5">
+      <div className="mx-auto max-w-xl px-4 lg:mx-0 lg:max-w-4xl lg:px-8">
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           <Tile icon={Luggage} color="#3b7a57" title="준비물" sub={`${packs?.filter((p) => p.data.done).length ?? 0}/${packs?.length ?? 0} 챙김`} onClick={() => setPage('pack')} />
           <Tile icon={Wallet} color="#c48a1a" title="경비" sub={`${expenses?.length ?? 0}건`} onClick={() => setPage('expense')} />
           <Tile icon={Shirt} color="#a63d6b" title="커플 OOTD" sub={`${outfits?.length ?? 0}일 정함`} onClick={() => setPage('outfit')} />

@@ -15,7 +15,7 @@ import { Btn, Chips, Sheet } from '../components/ui'
 import { PlanSheet, sortPlans, whenLabel, type PlanEdit } from './Plans'
 import { AutoPlacesSheet, usePlacesToFind } from '../components/AutoPlaces'
 
-type Pin = { item: Item<'plan'>; n: number; color: string; lat: number; lng: number }
+export type Pin = { item: Item<'plan'>; n: number; color: string; lat: number; lng: number }
 let lastFilter: string | undefined
 
 export function MapScreen() {
@@ -78,7 +78,7 @@ export function MapScreen() {
   return (
     <div className="flex h-full flex-col">
       <Header title="지도" sub={filter === 'all' ? '모든 일정' : filter === 'wish' ? '날짜 안 정한 곳' : shortDate(filter)} />
-      <div className="shrink-0 px-5 pb-2">
+      <div className="shrink-0 px-5 pb-2 lg:px-8">
         <Chips value={filter} options={options} onChange={(v) => (setFilter(v), setSel(null))} scroll />
       </div>
       <div className="relative isolate min-h-0 flex-1">
@@ -187,7 +187,7 @@ export function MapScreen() {
 }
 
 const iconCache = new Map<string, L.DivIcon>()
-function pinIcon(p: Pin, on: boolean) {
+export function pinIcon(p: Pin, on: boolean) {
   const label = p.item.data.date ? String(p.n) : '♥'
   const key = `${p.color}-${label}-${on}`
   let icon = iconCache.get(key)
