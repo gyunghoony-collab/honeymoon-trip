@@ -5,6 +5,7 @@ import { api } from '../lib/api'
 import { refreshMe } from '../lib/sync'
 import type { Member, MemberId } from '../lib/types'
 import { Btn, Field, Sheet, cx } from './ui'
+import { Wordmark } from './Wordmark'
 
 type Status = { setup: boolean; members: Member[]; needsCode: boolean }
 
@@ -14,8 +15,10 @@ function Shell({ children }: { children: React.ReactNode }) {
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-10">
         <div className="mb-8 text-center">
           <img src="/icon.svg" alt="" className="mx-auto mb-4 size-20 rounded-[22px] shadow-card" />
-          <h1 className="text-[26px] font-extrabold">우리의 신혼여행</h1>
-          <p className="mt-1 text-sub">둘이 함께 보는 일정·예약·준비물</p>
+          <h1>
+            <Wordmark className="mx-auto h-[34px] w-auto text-[var(--brand)]" />
+          </h1>
+          <p className="mt-2 text-sub">우리 둘의 모든 여행 · 일정·예약·준비물</p>
         </div>
         {children}
       </div>

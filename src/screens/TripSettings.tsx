@@ -58,7 +58,7 @@ function TripForm({ trip, onClose }: { trip?: Item<'trip'>; onClose: () => void 
   return (
     <div className="flex flex-1 flex-col">
       <Field label="여행 이름">
-        <input className="field" value={f.name} placeholder="예: 우리의 유럽 신혼여행" onChange={(e) => set({ name: e.target.value })} />
+        <input className="field" value={f.name} placeholder="예: 유럽 신혼여행, 제주 여름휴가" onChange={(e) => set({ name: e.target.value })} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="출발하는 날">
@@ -88,16 +88,18 @@ function TripForm({ trip, onClose }: { trip?: Item<'trip'>; onClose: () => void 
           ))}
         </ul>
         <div className="flex gap-2">
-          <input className="field" placeholder="도시 이름 (예: 밀라노)" value={city} onChange={(e) => setCity(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCity())} />
+          <input className="field" placeholder="도시 이름 (예: 밀라노, 제주)" value={city} onChange={(e) => setCity(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCity())} />
           <Btn type="button" variant="soft" className="shrink-0 whitespace-nowrap" onClick={addCity} disabled={!city.trim()}>
             추가
           </Btn>
         </div>
       </Field>
-      <Field label="현지 통화">
+      <Field label="현지 통화" hint="국내여행은 '원'을 고르면 환율 표시 없이 원화로만 적어요.">
         <select className="field" value={f.currency} onChange={(e) => set({ currency: e.target.value })}>
-          {CURRENCIES.filter((c) => c !== 'KRW').map((c) => (
-            <option key={c}>{c}</option>
+          {CURRENCIES.map((c) => (
+            <option key={c} value={c}>
+              {c === 'KRW' ? '원 (국내여행)' : c}
+            </option>
           ))}
         </select>
       </Field>

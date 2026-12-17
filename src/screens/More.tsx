@@ -17,6 +17,7 @@ import { ExpensesPage } from './Expenses'
 import { OutfitsPage } from './Outfits'
 import { NotesPage } from './Notes'
 import { TripSheet } from './TripSettings'
+import { TripPicker } from './TripPicker'
 import { BackupsPage } from './Backups'
 import { manualCheck, readUpdate, useAppUpdate } from '../lib/appUpdate'
 import { CHECKLIST_TOTAL, ChecklistPage, checklistDone } from './Checklist'
@@ -32,7 +33,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
     lastPage = p
     setPageState(p)
   }
-  const [sheet, setSheet] = useState<'trip' | 'newTrip' | 'account' | 'trips' | 'apk' | null>(null)
+  const [sheet, setSheet] = useState<'trip' | 'account' | 'trips' | 'apk' | null>(null)
   const sync = useSyncState()
   const packs = useItems('pack', tripId)
   const expenses = useItems('expense', tripId)
@@ -119,7 +120,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
           <Row icon={Users} title="이름·비밀번호" sub={info.members.map((m) => m.name).join(' ♥ ')} onClick={() => setSheet('account')} />
           <Row icon={LogOut} title="로그아웃" sub="이 휴대폰에서 나가기" onClick={logout} danger />
         </List>
-        <p className="mt-8 text-center text-[12px] text-faint">우리의 신혼여행 · 인터넷이 없어도 모든 내용을 보고 고칠 수 있어요</p>
+        <p className="mt-8 text-center text-[12px] text-faint">Two Tickets · 인터넷이 없어도 모든 내용을 보고 고칠 수 있어요</p>
       </div>
 
       {page === 'pack' && <PackingPage onClose={() => setPage(null)} />}
@@ -131,32 +132,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
       {page === 'maps' && <OfflineMapsPage onClose={() => setPage(null)} />}
 
       <TripSheet open={sheet === 'trip'} trip={trip} onClose={() => setSheet(null)} />
-      <TripSheet open={sheet === 'newTrip'} onClose={() => setSheet(null)} />
-      <Sheet open={sheet === 'trips'} onClose={() => setSheet(null)} title="여행 고르기">
-        <div className="space-y-2">
-          {trips?.map((t) => (
-            <button
-              key={t.id}
-              onClick={async () => {
-                await setMeta('activeTripId', t.id)
-                setSheet(null)
-              }}
-              className={cx('press flex w-full items-center gap-3 rounded-2xl border p-4 text-left', t.id === trip.id ? 'border-accent bg-accent-soft' : 'border-line bg-card')}
-            >
-              <Plane className="size-5 text-accent" />
-              <span className="flex-1">
-                <b className="block">{t.data.name}</b>
-                <span className="text-[13px] text-sub">
-                  {shortDate(t.data.start)} ~ {shortDate(t.data.end)}
-                </span>
-              </span>
-            </button>
-          ))}
-          <Btn block variant="line" onClick={() => setSheet('newTrip')}>
-            새 여행 만들기
-          </Btn>
-        </div>
-      </Sheet>
+      <TripPicker open={sheet === 'trips'} onClose={() => setSheet(null)} currentId={trip.id} />
       <ApkSheet open={sheet === 'apk'} onClose={() => setSheet(null)} />
       <AccountSheet open={sheet === 'account'} onClose={() => setSheet(null)} info={info} />
     </div>
@@ -203,7 +179,7 @@ function ApkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
     ['아래 버튼으로 내려받기', '"이 파일은 위험할 수 있어요" 안내가 나오면 "무시하고 다운로드"를 눌러요.'],
     ['다운로드한 파일 열기', '처음 한 번은 "출처를 알 수 없는 앱" 설정 화면이 떠요. Chrome(또는 내 파일)에서 "이 출처 허용"을 켜고 뒤로 가기.'],
     ['설치 누르기', 'Play 프로텍트 안내가 나오면 "설치 계속" 또는 "무시하고 설치"를 눌러요.'],
-    ['홈 화면의 "신혼여행" 아이콘으로 열기', '로그인은 처음 한 번만. 앱 내용은 서버에서 자동으로 새로워져서 다시 설치할 필요가 없어요.'],
+    ['홈 화면의 "Two Tickets" 아이콘으로 열기', '로그인은 처음 한 번만. 앱 내용은 서버에서 자동으로 새로워져서 다시 설치할 필요가 없어요.'],
   ]
   return (
     <Sheet open={open} onClose={onClose} title="안드로이드 앱 설치">

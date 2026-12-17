@@ -1,4 +1,4 @@
-// 신혼여행 앱 서버 (Railway에서 실행). 화면 파일 제공 + 동기화 API + 사진 보관.
+// Two Tickets 앱 서버 (Railway에서 실행). 화면 파일 제공 + 동기화 API + 사진 보관.
 import { Hono, type Context } from 'hono'
 import { serve } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'

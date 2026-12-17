@@ -1,4 +1,4 @@
-// 신혼여행 안드로이드 앱 (TWA: 크롬으로 우리 웹앱을 전체 화면 앱처럼 여는 방식)
+// Two Tickets 안드로이드 앱 (TWA: 크롬으로 우리 웹앱을 전체 화면 앱처럼 여는 방식)
 pluginManagement {
     repositories { google(); mavenCentral(); gradlePluginPortal() }
 }

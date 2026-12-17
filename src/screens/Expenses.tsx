@@ -43,7 +43,7 @@ export function ExpensesPage({ onClose }: { onClose: () => void }) {
       <div className="mb-4 rounded-[24px] bg-ink p-5 text-bg">
         <p className="text-[14px] opacity-70">지금까지 쓴 돈</p>
         <p className="text-[32px] font-extrabold tabular">{money(total, 'KRW')}</p>
-        {localTotal > 0 && <p className="text-[14px] opacity-70 tabular">현지 통화로 {money(localTotal, cur)}</p>}
+        {localTotal > 0 && cur !== 'KRW' && <p className="text-[14px] opacity-70 tabular">현지 통화로 {money(localTotal, cur)}</p>}
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           {[...members.map((m) => m.id as MemberId | 'together'), 'together' as const].map((id) => (
             <div key={id} className="rounded-2xl bg-white/10 py-2">
@@ -54,9 +54,9 @@ export function ExpensesPage({ onClose }: { onClose: () => void }) {
         </div>
       </div>
       <Settle expenses={expenses ?? []} krwOf={krwOf} rate={rate} cur={cur} />
-      <p className="mb-4 px-1 text-[13px] text-faint">
+      {cur !== 'KRW' && <p className="mb-4 px-1 text-[13px] text-faint">
         {rate ? `1 ${cur} = ${Math.round(rate).toLocaleString('ko-KR')}원 (${new Date(fx!.at).toLocaleDateString('ko-KR')} 기준)` : '환율을 아직 못 불러왔어요. 인터넷이 되면 자동으로 계산돼요.'}
-      </p>
+      </p>}
 
       {expenses && expenses.length === 0 && <Empty icon={Wallet} title="아직 쓴 돈이 없어요" desc="밥값·교통비·쇼핑을 그때그때 적어 두면 여행 끝나고 정리가 쉬워요." />}
 
@@ -159,7 +159,7 @@ function ExpenseForm({ edit, onClose }: { edit: Edit; onClose: () => void }) {
         />
       </Field>
       <Field label="내용 (선택)">
-        <input className="field" value={f.title} placeholder="예: 두오모 근처 점심" onChange={(e) => set({ title: e.target.value })} />
+        <input className="field" value={f.title} placeholder="예: 점심, 기념품" onChange={(e) => set({ title: e.target.value })} />
       </Field>
       <Field label="누가 냈나요">
         <Segmented<MemberId | 'together'>

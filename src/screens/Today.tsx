@@ -1,8 +1,8 @@
 // 오늘: 여행 전엔 D-day와 준비 현황, 여행 중엔 지금·다음 일정과 오늘 필요한 것만 모아서
 import { useMemo, useState } from 'react'
-import { ArrowRight, BedDouble, CalendarDays, ChevronRight, FileWarning, Luggage, TrainFront, Utensils, MapPin, Navigation, Shirt, TriangleAlert } from 'lucide-react'
+import { ArrowRight, BedDouble, CalendarDays, ChevronDown, ChevronRight, FileWarning, Luggage, TrainFront, Utensils, MapPin, Navigation, Plane, Shirt, TriangleAlert } from 'lucide-react'
 import type { Tab } from '../App'
-import { useItems } from '../lib/db'
+import { useItems, useTrips } from '../lib/db'
 import { addDays, diffDays, longDate, nowMinutes, shortDate, sortMinutes } from '../lib/dates'
 import { PLAN_CATS, cityColor, directionsUrl, money } from '../lib/labels'
 import { cityCenter, toKrw, useFx, useWeather, weatherLabel, type DayWeather } from '../lib/live'
@@ -13,6 +13,7 @@ import { Card, CatDot, Progress, SectionTitle, cx } from '../components/ui'
 import { OnsiteCard } from '../components/Onsite'
 import { BookingCard, BookingDetailSheet, missingNights } from './Bookings'
 import { PlanSheet, sortPlans, whenLabel, type PlanEdit } from './Plans'
+import { TripPicker } from './TripPicker'
 
 export function TodayScreen({ go }: { go: (t: Tab, date?: string) => void }) {
   const ctx = useTrip()
@@ -24,6 +25,8 @@ export function TodayScreen({ go }: { go: (t: Tab, date?: string) => void }) {
   const expenses = useItems('expense', tripId)
   const [edit, setEdit] = useState<PlanEdit | null>(null)
   const [booking, setBooking] = useState<Item<'booking'> | null>(null)
+  const [picker, setPicker] = useState(false)
+  const trips = useTrips()
   const t = trip.data
   const route = t.cities.join(' → ')
 
@@ -37,8 +40,16 @@ export function TodayScreen({ go }: { go: (t: Tab, date?: string) => void }) {
     <div className="pb-10">
       <Header
         title={phase === 'during' ? `${dayNo(today)}일차 · ${cityOf(today) || '여행 중'}` : t.name}
-        sub={phase === 'during' ? longDate(today) : '우리의 신혼여행'}
+        sub={phase === 'during' ? longDate(today) : '우리 둘의 여행'}
+        right={
+          <button onClick={() => setPicker(true)} className="press flex h-9 shrink-0 items-center gap-1 rounded-full bg-card px-3 text-[13px] font-semibold text-sub ring-1 ring-line" aria-label="여행 바꾸기">
+            <Plane className="size-4 text-accent" />
+            {(trips?.length ?? 0) > 1 ? `여행 ${trips!.length}개` : '여행'}
+            <ChevronDown className="size-3.5" />
+          </button>
+        }
       />
+      <TripPicker open={picker} onClose={() => setPicker(false)} currentId={tripId} />
       <div className="mx-auto max-w-xl px-4">
         {phase === 'before' && <Before plans={plans} bookings={bookings} packs={packs} weather={weather} wxCity={wxCity} go={go} route={route} onBooking={setBooking} />}
         {phase === 'during' && (
@@ -227,8 +238,10 @@ function useGaps(plans?: Item<'plan'>[], bookings?: Item<'booking'>[]) {
       const prev = i === 0 ? '' : cityOf(days[i - 1])
       const cur = cityOf(d)
       let label = ''
-      if (i === 0) label = `출국 → ${cur || t.cities[0] || ''}`
-      else if (i === days.length - 1 && d === t.end) label = `${cur || ''} → 귀국`
+      // 국내여행(원화)은 출발·집으로, 해외여행은 출국·귀국
+      const home = t.currency === 'KRW' ? ['출발', '집으로'] : ['출국', '귀국']
+      if (i === 0) label = `${home[0]} → ${cur || t.cities[0] || ''}`
+      else if (i === days.length - 1 && d === t.end) label = `${cur || prev || t.cities[t.cities.length - 1] || ''} → ${home[1]}`
       else if (cur && prev && cur !== prev) label = `${prev} → ${cur}`
       if (label) list.push({ date: d, label })
     })

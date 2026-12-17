@@ -55,7 +55,7 @@
                 <data android:scheme="https" android:host="@string/hostName" />
             </intent-filter>
 
-            <!-- 다른 앱에서 "공유 → 신혼여행" -->
+            <!-- 다른 앱에서 "공유 → Two Tickets" -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

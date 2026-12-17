@@ -8,7 +8,8 @@ type Fx = { base: string; at: number; rates: Record<string, number> }
 export function useFx(base = 'EUR') {
   const fx = useMeta<Fx>(`fx:${base}`)
   useEffect(() => {
-    if (!navigator.onLine) return
+    // 국내여행(원화)은 환율이 필요 없어요
+    if (base === 'KRW' || !navigator.onLine) return
     if (fx && Date.now() - fx.at < 6 * 3600_000) return
     fetch(`/api/fx?base=${base}`, { credentials: 'same-origin' })
       .then((r) => (r.ok ? r.json() : null))

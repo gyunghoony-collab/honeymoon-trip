@@ -155,7 +155,7 @@ export function PlansScreen({ focus }: { focus?: string }) {
             <Pencil className="size-3.5 text-faint" />
           </button>
         ) : (
-          <p className="mb-3 px-1 text-[15px] text-sub">구글맵에서 “공유 → 신혼여행”으로 넣거나, 여기에 적어 두고 나중에 날짜를 정하세요.</p>
+          <p className="mb-3 px-1 text-[15px] text-sub">구글맵에서 “공유 → Two Tickets”으로 넣거나, 여기에 적어 두고 나중에 날짜를 정하세요.</p>
         )}
 
         {dayBookings.length > 0 && (

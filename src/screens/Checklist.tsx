@@ -6,10 +6,10 @@ import { Btn, Card, Progress, Sheet, SubPage, cx } from '../components/ui'
 
 type Item = { id: string; title: string; how: string }
 const ITEMS: Item[] = [
-  { id: 'nobar', title: '주소창 없이 열려요', how: '홈 화면의 "신혼여행" 아이콘으로 열었을 때 위쪽에 인터넷 주소가 안 보이면 성공' },
+  { id: 'nobar', title: '주소창 없이 열려요', how: '홈 화면의 "Two Tickets" 아이콘으로 열었을 때 위쪽에 인터넷 주소가 안 보이면 성공' },
   { id: 'weather', title: '날씨가 보여요', how: '여행 기간에 오늘 탭 위쪽에 기온·날씨가 보이면 성공 (여행 전에는 미리보기 주소로 확인)' },
   { id: 'map', title: '지도 그림이 보여요', how: '지도 탭에 길·건물 그림이 보이면 성공' },
-  { id: 'share', title: '구글맵 → 공유 → 신혼여행', how: '구글맵에서 장소를 열고 공유 → "신혼여행"을 눌러 "가고 싶은 곳"에 들어오면 성공' },
+  { id: 'share', title: '구글맵 → 공유 → Two Tickets', how: '구글맵에서 장소를 열고 공유 → "Two Tickets"를 눌러 "가고 싶은 곳"에 들어오면 성공' },
   { id: 'offline', title: '비행기 모드에서 열려요', how: '비행기 모드를 켜고 앱을 열어 일정·예약 사진이 보이면 성공' },
 ]
 type State = Record<string, 'ok' | 'bad' | undefined>
@@ -51,7 +51,7 @@ export function ChecklistPage({ onClose }: { onClose: () => void }) {
   const done = ITEMS.filter((i) => state[i.id] === 'ok').length
   const copy = async () => {
     if (!report) return
-    const text = `[신혼여행 앱 점검] "${report.title}" 이(가) 안 돼요.\n증상: ${memo || '(적지 않음)'}\n기기: ${deviceInfo()}\n시각: ${new Date().toLocaleString('ko-KR')}`
+    const text = `[Two Tickets 앱 점검] "${report.title}" 이(가) 안 돼요.\n증상: ${memo || '(적지 않음)'}\n기기: ${deviceInfo()}\n시각: ${new Date().toLocaleString('ko-KR')}`
     try {
       await navigator.clipboard.writeText(text)
       toast.success('복사했어요. Claude 대화에 붙여 넣어 주세요.')
@@ -101,7 +101,7 @@ export function ChecklistPage({ onClose }: { onClose: () => void }) {
       </div>
       <Sheet open={!!report} onClose={() => setReport(null)} title="안 되는 게 있나요?">
         <p className="mb-2 font-semibold">{report?.title}</p>
-        <textarea className="field mb-3 min-h-20" placeholder="어떻게 보이는지 짧게 적어 주세요 (예: 공유 목록에 신혼여행이 없어요)" value={memo} onChange={(e) => setMemo(e.target.value)} />
+        <textarea className="field mb-3 min-h-20" placeholder="어떻게 보이는지 짧게 적어 주세요 (예: 공유 목록에 Two Tickets가 없어요)" value={memo} onChange={(e) => setMemo(e.target.value)} />
         <p className="mb-3 rounded-2xl bg-card2 p-3 text-[12px] text-sub">{deviceInfo()}</p>
         <Btn block icon={Copy} onClick={copy}>
           Claude에게 보낼 내용 복사

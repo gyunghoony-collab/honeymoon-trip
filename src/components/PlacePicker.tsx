@@ -163,7 +163,7 @@ function PickerBody({ onClose, onPick, initial, bias }: { onClose: () => void; o
               <ExternalLink className="size-5 text-accent" />
               <span>
                 <b className="block">구글맵에서 찾아보기</b>
-                <span className="text-[13px] text-sub">찾은 뒤 “공유 → 신혼여행”을 누르면 바로 들어와요</span>
+                <span className="text-[13px] text-sub">찾은 뒤 “공유 → Two Tickets”을 누르면 바로 들어와요</span>
               </span>
             </a>
           </div>

@@ -67,7 +67,7 @@ export function mapsUrl(p: { name: string; lat?: number; lng?: number; address?:
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
 }
 
-/** 도시별 색: 오늘 탭 맨 위 카드에 씁니다. 모르는 도시는 앱 기본색. */
+/** 도시별 색: 오늘 탭 맨 위 카드에 씁니다. 처음 보는 도시(제주·부산 등)는 이름으로 아래 색 중 하나를 늘 같게 골라 줍니다. */
 const CITY_COLORS: Array<[RegExp, string]> = [
   [/밀라노|milan/i, '#2f5d8a'],
   [/피렌체|firenze|florence/i, '#B4513A'],
@@ -75,6 +75,12 @@ const CITY_COLORS: Array<[RegExp, string]> = [
   [/파리|paris/i, '#5a4b8a'],
   [/로마|roma|rome/i, '#9a5b2e'],
 ]
+const SPARE_COLORS = ['#2f5d8a', '#B4513A', '#1f7a7a', '#5a4b8a', '#9a5b2e', '#3b7a57', '#a63d6b']
 export function cityColor(city: string | undefined) {
-  return CITY_COLORS.find(([re]) => city && re.test(city))?.[1]
+  if (!city) return undefined
+  const known = CITY_COLORS.find(([re]) => re.test(city))?.[1]
+  if (known) return known
+  let h = 0
+  for (const ch of city.trim()) h = (h * 31 + ch.codePointAt(0)!) >>> 0
+  return SPARE_COLORS[h % SPARE_COLORS.length]
 }

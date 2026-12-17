@@ -13,9 +13,9 @@ export default defineConfig({
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         id: '/',
-        name: '우리의 신혼여행',
-        short_name: '신혼여행',
-        description: '둘이 함께 쓰는 신혼여행 일정·예약·준비물',
+        name: 'Two Tickets',
+        short_name: 'Two Tickets',
+        description: '우리 둘의 모든 여행 · 일정·예약·준비물',
         lang: 'ko',
         start_url: '/',
         scope: '/',
@@ -28,7 +28,7 @@ export default defineConfig({
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
-        // 구글맵 등에서 "공유 → 신혼여행"을 누르면 장소가 바로 들어옵니다 (안드로이드)
+        // 구글맵 등에서 "공유 → Two Tickets"을 누르면 장소가 바로 들어옵니다 (안드로이드)
         share_target: {
           action: '/share',
           method: 'GET',

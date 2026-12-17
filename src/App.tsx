@@ -31,7 +31,7 @@ const TABS: Array<{ id: Tab; label: string; icon: LucideIcon }> = [
 
 export type MeInfo = { me: Member; members: Member[]; legacyImported?: boolean; recovery?: { createdAt: number } | null }
 
-// 구글맵 등에서 "공유 → 신혼여행"으로 들어온 내용 (주소창 /share?text=...)
+// 구글맵 등에서 "공유 → Two Tickets"으로 들어온 내용 (주소창 /share?text=...)
 const shared = (() => {
   if (location.pathname !== '/share') return null
   const p = new URLSearchParams(location.search)
