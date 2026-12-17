@@ -1,0 +1,65 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:P;src:url(PretendardVariable.woff2)}
+:root{--bg:#f7f3ee;--card:#fff;--card2:#fbf8f4;--ink:#221c16;--sub:#6c6359;--faint:#a1978b;--line:#e9e2d8;--ac:#b4513a;--acs:#f6e6de;--ok:#3b7a57;--warn:#b7791f;--sky:#2f5d8a}
+*{box-sizing:border-box}body{margin:0;font-family:P;background:#efe7de;padding:26px;width:1720px;color:var(--ink)}
+h1{margin:0 0 4px;font-size:28px}.lead{margin:0 0 22px;color:var(--sub);font-size:16px}
+.row{display:flex;gap:22px;align-items:flex-start}.col{width:390px}.cap{font-weight:800;font-size:17px;margin:0 0 4px}.cd{font-size:13px;color:var(--sub);margin:0 0 10px;line-height:1.45;min-height:38px}
+.ph{width:390px;height:800px;border-radius:38px;overflow:hidden;background:var(--bg);box-shadow:0 10px 30px #0002;border:8px solid #1d1a17;position:relative}
+.lock{background:linear-gradient(170deg,#2c3e50,#6b4a3a);height:100%;padding:52px 14px 0;color:#fff}
+.clock{text-align:center;font-size:68px;font-weight:300;line-height:1}.date{text-align:center;font-size:15px;opacity:.85;margin-bottom:22px}
+.n{background:#ffffffe6;color:var(--ink);border-radius:20px;padding:12px 14px;margin-bottom:9px}
+.nh{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--sub)}.nh img{width:18px;height:18px;border-radius:5px}.nh span{margin-left:auto}
+.nt{font-weight:800;font-size:15px;margin:5px 0 2px}.nb{font-size:13.5px;line-height:1.45;color:#3a2f27}
+.nb b{color:var(--ac)}.acts{display:flex;gap:8px;margin-top:8px}.acts i{font-style:normal;font-size:12.5px;font-weight:700;color:var(--sky);background:#e3ecf5;border-radius:10px;padding:5px 10px}
+.top{padding:46px 16px 8px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px}.top small{font-size:20px;color:var(--faint)}
+.body{padding:4px 14px}.sec{font-size:13px;font-weight:700;color:var(--sub);margin:14px 4px 7px}
+.card{background:var(--card);border-radius:18px;padding:4px 14px;box-shadow:0 1px 2px #3c28140d,0 4px 14px #3c28140f}
+.it{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.it:first-child{border-top:0}.it .t{font-weight:700;font-size:15px}.it .s{font-size:12.5px;color:var(--sub);margin-top:1px}
+.sw{margin-left:auto;width:44px;height:26px;border-radius:99px;background:var(--ac);position:relative;flex:none}.sw:after{content:'';position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}.sw.off{background:#d8d0c6}.sw.off:after{right:auto;left:3px}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;margin-top:7px}.seg span{flex:1;text-align:center;font-size:13px;font-weight:700;color:var(--sub);padding:6px 0;border-radius:9px}.seg span.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0001}
+.btn{background:var(--ac);color:#fff;text-align:center;font-weight:700;border-radius:14px;padding:12px;margin-top:12px}.btn.l{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:90px;background:#fff;border-radius:26px 26px 0 0;padding:14px 18px;box-shadow:0 -4px 20px #0002}
+.dim{position:absolute;inset:0;background:#0006}
+.lab{font-size:13.5px;font-weight:700;color:var(--sub);margin:12px 0 6px}.field{border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:10px 12px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:13px;font-weight:600;border-radius:99px;padding:6px 11px;background:var(--card2);border:1px solid var(--line);color:var(--sub)}.chip.on{background:var(--acs);border-color:var(--ac);color:var(--ac)}
+.chk{display:flex;align-items:center;gap:9px;padding:8px 0;font-size:14.5px}.box{width:20px;height:20px;border-radius:6px;border:2px solid #cfc5b9;flex:none}.box.on{background:var(--ok);border-color:var(--ok)}
+.must{font-size:11px;font-weight:800;color:#fff;background:var(--ac);border-radius:6px;padding:2px 6px;margin-left:6px}
+</style>
+<h1>알림 미리보기</h1><p class="lead">앱이 꺼져 있어도 정해진 시간에 휴대폰으로 알림이 와요. 알림을 누르면 그 화면이 바로 열려요. (내용은 예시)</p>
+<div class="row">
+<div class="col"><p class="cap">① 휴대폰에 오는 알림</p><p class="cd">출발 7·3·1일 전과 당일 아침에 "아직 안 된 것"을 짚어 주고, 출발 직전·일정 직전에도 알려 줘요.</p>
+<div class="ph"><div class="lock"><div class="clock">9:00</div><div class="date">1월 17일 일요일</div>
+<div class="n"><div class="nh"><img src="tticon.svg">Two Tickets<span>지금</span></div><div class="nt">✈️ 유럽 신혼여행 7일 남았어요</div><div class="nb">아직 준비가 덜 됐어요<br>· 준비물 <b>3개</b>: 여권, 보조배터리, 멀티어댑터<br>· 숙소 없는 밤 <b>1일</b>: 2/1<br>· 교통편 없는 이동일 <b>2일</b>: 1/26, 1/30</div></div>
+<div class="n"><div class="nh"><img src="tticon.svg">Two Tickets<span>1/24 06:30</span></div><div class="nt">🧳 출발 30분 전, 다 챙겼나요?</div><div class="nb">꼭 챙길 것: <b>여권</b> · <b>항공권</b> · 카드 · 충전기<br>아직 체크 안 한 것 2개</div><div class="acts"><i>다 챙겼어요</i><i>목록 보기</i></div></div>
+<div class="n"><div class="nh"><img src="tticon.svg">Two Tickets<span>1/31 13:45</span></div><div class="nt">📸 15분 뒤 파리 스냅 촬영</div><div class="nb">14:00 · 에펠탑 트로카데로 광장<br>챙길 것 중 아직: <b>커플룩 B세트</b></div><div class="acts"><i>길찾기</i><i>준비 완료</i></div></div>
+<div class="n"><div class="nh"><img src="tticon.svg">Two Tickets<span>1/30 21:00</span></div><div class="nt">내일 챙길 것이 있는 일정 2개</div><div class="nb">· 10:00 루브르 박물관 — 예약 QR, 학생증<br>· 14:00 파리 스냅 — 커플룩 B세트</div></div>
+</div></div></div>
+
+<div class="col"><p class="cap">② 더보기 → 알림 설정</p><p class="cd">처음 한 번 "알림 켜기"만 누르면 돼요. 둘이 각자 켜고, 시간은 고를 수 있어요.</p>
+<div class="ph"><div class="top"><small>‹</small>알림</div><div class="body">
+<div class="card" style="padding:14px"><div class="t" style="font-weight:800;font-size:16px">🔔 이 휴대폰에서 알림 받는 중</div><div class="s" style="font-size:13px;color:var(--sub);margin-top:3px">경훈 · 서울 시간 기준 (여행 중엔 현지 시간으로 자동)</div><div class="btn l" style="margin-top:10px;padding:9px">시험 알림 보내기</div></div>
+<div class="sec">여행 시작 알림</div><div class="card"><div class="it"><div><div class="t">D-7 · D-3 · D-1 · 당일</div><div class="s">오전 9시 · 아직 안 된 준비를 함께 알려 줘요</div></div><span class="sw"></span></div>
+<div class="it"><div style="flex:1"><div class="t">출발 전 꼭 챙길 것 확인</div><div class="s">첫 일정(공항 도착 등) 기준</div><div class="seg"><span class="on">30분 전</span><span>15분 전</span></div></div></div></div>
+<div class="sec">일정 알림</div><div class="card"><div class="it"><div style="flex:1"><div class="t">일정 시작 전</div><div class="s">시간이 정해진 일정만 (오전·오후는 제외)</div><div class="seg"><span>끔</span><span class="on">15분 전</span><span>30분 전</span></div></div></div>
+<div class="it"><div style="flex:1"><div class="t">챙길 것이 있는 일정 미리</div><div class="s">안 챙긴 것이 있을 때만</div><div class="seg"><span>1시간 전</span><span class="on">2시간 전</span><span>전날 밤 9시</span></div></div></div></div>
+</div></div></div>
+
+<div class="col"><p class="cap">③ 일정 등록 → "챙길 것"</p><p class="cd">자주 쓰는 것을 눌러 고르거나 직접 적어요. 체크하면 알림에서 빠져요.</p>
+<div class="ph"><div style="padding:46px 16px"><div style="font-weight:800;font-size:20px">유럽 신혼여행</div></div><div class="dim"></div>
+<div class="sheet"><div style="width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 10px"></div><div style="font-weight:800;font-size:19px">일정 고치기</div>
+<div class="lab">무엇을</div><div class="field">파리 스냅 촬영</div>
+<div class="lab">시간</div><div class="field">1월 31일 · 14:00 – 16:00</div>
+<div class="lab">챙길 것 <span style="font-weight:500;color:var(--faint)">(알림에서 확인해 드려요)</span></div>
+<div class="chips"><span class="chip">여권</span><span class="chip on">예약 확인서</span><span class="chip">카드</span><span class="chip">충전기</span><span class="chip">우산</span><span class="chip on">커플룩</span><span class="chip">+ 직접 적기</span></div>
+<div style="margin-top:10px;background:var(--card2);border-radius:14px;padding:4px 12px;border:1px solid var(--line)"><div class="chk"><span class="box on"></span>예약 확인서</div><div class="chk"><span class="box"></span>커플룩 B세트</div><div class="chk"><span class="box"></span>꽃다발 (현장 구매)</div></div>
+<div class="btn">저장</div></div></div></div>
+
+<div class="col"><p class="cap">④ 준비물 → "꼭 챙길 것" 표시</p><p class="cd">여권처럼 중요한 건 ★ 꼭 챙길 것으로 표시해요. 출발 전 알림에서 이것만 다시 물어봐요.</p>
+<div class="ph"><div class="top"><small>‹</small>준비물</div><div class="body">
+<div class="seg" style="margin:0 0 10px"><span class="on">전체</span><span>경훈</span><span>짝꿍</span><span>같이</span></div>
+<div class="sec">서류</div><div class="card"><div class="it"><span class="box on"></span><div class="t">여권<span class="must">★ 꼭</span></div></div><div class="it"><span class="box"></span><div class="t">항공권 (모바일)<span class="must">★ 꼭</span></div></div><div class="it"><span class="box"></span><div class="t">국제운전면허증</div></div></div>
+<div class="sec">전자기기</div><div class="card"><div class="it"><span class="box"></span><div class="t">충전기<span class="must">★ 꼭</span></div></div><div class="it"><span class="box"></span><div class="t">보조배터리</div></div><div class="it"><span class="box on"></span><div class="t">멀티어댑터</div></div></div>
+<div class="sec">기타</div><div class="card"><div class="it"><span class="box"></span><div class="t">카드 2장<span class="must">★ 꼭</span></div></div><div class="it"><span class="box"></span><div class="t">상비약</div></div></div>
+<p style="font-size:12.5px;color:var(--faint);margin:10px 4px">준비물을 길게 누르면 "꼭 챙길 것"으로 표시돼요.</p>
+</div></div></div>
+</div>
