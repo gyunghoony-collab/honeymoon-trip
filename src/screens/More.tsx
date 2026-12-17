@@ -18,6 +18,7 @@ import { OutfitsPage } from './Outfits'
 import { NotesPage } from './Notes'
 import { TripSheet } from './TripSettings'
 import { BackupsPage } from './Backups'
+import { manualCheck, readUpdate, useAppUpdate } from '../lib/appUpdate'
 import { CHECKLIST_TOTAL, ChecklistPage, checklistDone } from './Checklist'
 import { OfflineMapsPage } from './OfflineMaps'
 
@@ -109,6 +110,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
             sub={IN_APP ? '설치되어 있어요 · 짝꿍에게 보낼 때 여기서' : '내려받아 설치하면 주소창 없이 앱처럼 열려요'}
             onClick={() => setSheet('apk')}
           />
+          <UpdateCheckRow />
           <Row icon={ClipboardCheck} title="설치 점검표" sub={`${CHECKLIST_TOTAL}개 중 ${checklistDone()}개 확인`} onClick={() => setPage('check')} />
         </List>
 
@@ -161,8 +163,30 @@ export function MoreScreen({ info }: { info: MeInfo }) {
   )
 }
 
-// 안드로이드 앱(TWA)으로 열렸는지: 앱이 열 때 referrer 에 패키지 이름이 붙습니다
-const IN_APP = typeof document !== 'undefined' && document.referrer.startsWith('android-app://app.honeymoon.trip')
+// 안드로이드 앱(TWA)으로 열렸는지 (앱이 열 때 알려 준 값을 기억해 둠)
+const IN_APP = readUpdate().inApp
+
+/** 더보기 → 새 버전 확인: 결과를 문장으로 보여 줌 */
+function UpdateCheckRow() {
+  const s = useAppUpdate()
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<string | null>(null)
+  const sub = busy ? '확인하는 중…' : (result ?? (s.installed ? `지금 버전 v${s.installed}` : IN_APP ? '앱 버전 정보 없음 (예전 앱)' : '웹으로 보는 중'))
+  return (
+    <Row
+      icon={RefreshCw}
+      title="새 버전 확인"
+      sub={sub}
+      onClick={async () => {
+        if (busy) return
+        setBusy(true)
+        const r = await manualCheck()
+        setBusy(false)
+        setResult(r.text)
+      }}
+    />
+  )
+}
 const APK_PATH = '/honeymoon-trip.apk'
 
 function ApkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {

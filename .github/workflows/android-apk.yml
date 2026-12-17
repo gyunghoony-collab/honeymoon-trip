@@ -1,9 +1,13 @@
-# 안드로이드 설치 파일(APK) 만들기
-# - android/ 폴더가 바뀌거나, Actions 화면에서 "Run workflow" 를 누르면 실행됩니다.
+# 안드로이드 설치 파일(APK) 만들기 + 새 버전 배포
+# - android/ 폴더가 바뀌면(또는 Actions 화면에서 "Run workflow") 실행됩니다.
+# - 버전은 android/version.properties 한 곳에서 정합니다. 그 버전의 Release(v버전)가 아직 없으면:
+#     1) 같은 서명 키로 APK 를 만들고  2) 서명 지문이 지금 앱과 같은지 확인하고
+#     3) GitHub Release(v버전)를 만들고 android/whatsnew.txt 를 본문에 넣고
+#     4) public/honeymoon-trip.apk 와 public/app-version.json 을 바꿔 커밋 → Railway 가 배포 → 앱이 새 버전을 알게 됨
+#   Release 가 이미 있으면 APK 를 만들어 확인만 합니다(배포 안 함).
 # - 서명 키는 저장소가 아니라 GitHub 비밀 저장소(Settings → Secrets and variables → Actions)에 있습니다.
-#   ANDROID_KEYSTORE_BASE64 : 서명 키 파일(base64)
-#   ANDROID_KEYSTORE_PASSWORD : 서명 키 비밀번호
-# - 결과 APK 는 이 실행의 "Artifacts" 와 GitHub Releases(apk-번호) 에 올라갑니다.
+#   ANDROID_KEYSTORE_BASE64 : 서명 키 파일(base64) · ANDROID_KEYSTORE_PASSWORD : 서명 키 비밀번호
+#   서명 키는 절대 새로 만들거나 바꾸지 않습니다. 바뀌면 덮어 설치가 안 되고 앱을 지웠다 다시 깔아야 합니다.
 name: 안드로이드 APK 만들기
 
 on:
@@ -12,15 +16,44 @@ on:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: '새 버전이면 배포까지 (false 면 빌드 확인만)'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # 지금 앱의 서명 지문 (공개값, 서버 assetlinks.json 과 같음). 다르면 배포하지 않습니다.
+  EXPECTED_CERT_SHA256: '876323a243009bd0cda7c44146391859630bde58c4353200a33a361007d21e1d'
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: 버전 읽기
+        id: v
+        run: |
+          NAME=$(grep -E '^versionName=' android/version.properties | cut -d= -f2 | tr -d '[:space:]')
+          echo "$NAME" | grep -Eq '^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$' || { echo "::error::versionName 형식이 이상해요: $NAME"; exit 1; }
+          IFS=. read -r A B C <<< "$NAME"
+          CODE=$((A*10000 + B*100 + C))
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          if gh release view "v$NAME" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+          PREV=$(jq -r '.versionCode // 0' public/app-version.json 2>/dev/null || echo 0)
+          echo "prev=$PREV" >> "$GITHUB_OUTPUT"
+          echo "버전 $NAME (versionCode $CODE), 지금 배포된 versionCode $PREV"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - uses: actions/setup-java@v4
         with:
@@ -51,30 +84,73 @@ jobs:
       - name: 서명 확인·이름 정리
         id: apk
         run: |
+          rm -f "$RUNNER_TEMP/release.p12"
           OUT=android/app/build/outputs/apk/release
           ls -la $OUT
           if [ -f "$OUT/app-release.apk" ]; then
             APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
             $APKSIGNER verify --print-certs "$OUT/app-release.apk" | tee certs.txt
+            GOT=$(grep -m1 'certificate SHA-256 digest' certs.txt | awk '{print $NF}')
+            if [ "$GOT" != "$EXPECTED_CERT_SHA256" ]; then
+              echo "::error::서명 지문이 지금 앱과 달라요 ($GOT). 이 파일로는 덮어 설치가 안 되므로 배포하지 않습니다."
+              exit 1
+            fi
             cp "$OUT/app-release.apk" honeymoon-trip.apk
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             cp "$OUT/app-release-unsigned.apk" honeymoon-trip-unsigned.apk
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
-          rm -f "$RUNNER_TEMP/release.p12"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: honeymoon-trip-apk
+          name: honeymoon-trip-apk-${{ steps.v.outputs.name }}
           path: honeymoon-trip*.apk
 
-      - name: 릴리스에 올리기
-        if: steps.apk.outputs.signed == 'true'
+      - name: 배포 여부 정하기
+        id: go
+        run: |
+          PUBLISH=true
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.publish }}" != "true" ]; then PUBLISH=false; fi
+          if [ "${{ steps.apk.outputs.signed }}" != "true" ]; then PUBLISH=false; fi
+          if [ "${{ steps.v.outputs.exists }}" = "true" ]; then echo "v${{ steps.v.outputs.name }} Release 가 이미 있어 배포하지 않아요 (버전 번호를 올리면 배포돼요)."; PUBLISH=false; fi
+          if [ "$PUBLISH" = "true" ] && [ "${{ steps.v.outputs.code }}" -le "${{ steps.v.outputs.prev }}" ]; then
+            echo "::error::새 versionCode(${{ steps.v.outputs.code }})가 지금 배포된 것(${{ steps.v.outputs.prev }})보다 커야 해요. version.properties 의 버전을 올려 주세요."
+            exit 1
+          fi
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+
+      - name: Release 만들기 (달라진 점 = android/whatsnew.txt)
+        if: steps.go.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.v.outputs.name }}
         run: |
-          gh release create "apk-${GITHUB_RUN_NUMBER}" honeymoon-trip.apk \
+          gh release create "v$NAME" honeymoon-trip.apk \
             --target "$GITHUB_SHA" \
-            --title "신혼여행 앱 APK ${GITHUB_RUN_NUMBER}" \
-            --notes "안드로이드 설치 파일. 버전 1.0.${GITHUB_RUN_NUMBER}"
+            --title "신혼여행 앱 v$NAME" \
+            --notes-file android/whatsnew.txt \
+            --latest
+
+      - name: 서버의 최신 버전 정보 바꾸기 (public/ 에 커밋 → Railway 배포)
+        if: steps.go.outputs.publish == 'true'
+        env:
+          NAME: ${{ steps.v.outputs.name }}
+          CODE: ${{ steps.v.outputs.code }}
+        run: |
+          cp honeymoon-trip.apk public/honeymoon-trip.apk
+          SIZE=$(stat -c %s public/honeymoon-trip.apk)
+          SHA=$(sha256sum public/honeymoon-trip.apk | awk '{print $1}')
+          jq -n --arg name "$NAME" --argjson code "$CODE" --argjson size "$SIZE" --arg sha "$SHA" \
+            --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --rawfile notes android/whatsnew.txt \
+            '{versionName:$name, versionCode:$code, notes:($notes | split("\n") | map(select(length>0))), size:$size, sha256:$sha, url:"/honeymoon-trip.apk", publishedAt:$at}' \
+            > public/app-version.json
+          cat public/app-version.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/honeymoon-trip.apk public/app-version.json
+          git commit -m "안드로이드 앱 v$NAME 배포 (자동)"
+          for i in 1 2 3; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 5
+          done

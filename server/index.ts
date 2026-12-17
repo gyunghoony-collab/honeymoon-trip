@@ -73,7 +73,7 @@ app.post('/api/recover', async (c) => {
 
 // 여기부터는 로그인한 사람만
 app.use('/api/*', async (c, next) => {
-  const open = ['/api/status', '/api/setup', '/api/login', '/api/health', '/api/recover']
+  const open = ['/api/status', '/api/setup', '/api/login', '/api/health', '/api/recover', '/api/app/latest']
   if (open.includes(c.req.path)) return next()
   const m = sessionMember(getCookie(c, SESSION_COOKIE))
   if (!m) return c.json({ error: 'login required' }, 401)
@@ -374,6 +374,15 @@ app.get('/.well-known/assetlinks.json', (c) => {
       target: { namespace: 'android_app', package_name: ANDROID_PACKAGE, sha256_cert_fingerprints: [ANDROID_CERT_SHA256] },
     },
   ])
+})
+
+// 안드로이드 앱의 최신 버전 정보 (GitHub Actions 가 새 버전을 만들 때 public/app-version.json 을 같이 바꿈)
+// 앱 안의 업데이트 창이 로그인 없이 읽어요. 버전·달라진 점·파일 크기·지문만 있고 개인 정보는 없습니다.
+app.get('/api/app/latest', (c) => {
+  const file = join(DIST, 'app-version.json')
+  if (!existsSync(file)) return c.json({ error: '아직 버전 정보가 없어요.' }, 404)
+  c.header('cache-control', 'no-cache')
+  return c.body(readFileSync(file, 'utf8'), 200, { 'content-type': 'application/json; charset=utf-8' })
 })
 
 // 설치 파일 내려받기 (public/honeymoon-trip.apk → dist 로 복사됨)

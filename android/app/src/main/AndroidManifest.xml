@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 앱 안에서 받은 새 버전의 설치 화면을 열기 위함 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- 크롬이 설치되어 있는지 확인하기 위함 (안드로이드 11 이상) -->
     <queries>
@@ -62,6 +64,22 @@
         </activity>
 
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
+
+        <!-- 앱 안에서 바로 업데이트: 웹 화면의 [지금 업데이트] 가 intent://update#Intent;scheme=honeymoontrip;... 로 엽니다.
+             받을 주소는 밖에서 받지 않고, 우리 서버에서만 직접 확인해서 받습니다. -->
+        <activity
+            android:name=".UpdateActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:theme="@android:style/Theme.DeviceDefault.Light.Dialog.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="honeymoontrip" android:host="update" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name="com.google.androidbrowserhelper.trusted.WebViewFallbackActivity"

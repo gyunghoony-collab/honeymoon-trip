@@ -11,7 +11,8 @@
     "dev:server": "node --watch --experimental-strip-types server/index.ts",
     "build": "tsc -b && vite build",
     "start": "node --experimental-strip-types server/index.ts",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "test": "node --experimental-strip-types --no-warnings --test tests/*.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

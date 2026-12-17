@@ -6,8 +6,13 @@ plugins {
 def appHost = 'app-production-2c2c40e2.up.railway.app'
 def appUrl = "https://${appHost}/"
 
-// 버전 번호는 GitHub Actions 실행 번호로 자동 증가 (다시 설치할 때 '업데이트'로 인식)
-def buildNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+// 버전: android/version.properties 한 곳에서 정하고, versionCode 는 자동 계산 (버전이 오르면 반드시 커짐)
+def versionProps = new Properties()
+rootProject.file('version.properties').withInputStream { versionProps.load(it) }
+def appVersionName = versionProps.getProperty('versionName').trim()
+def vParts = appVersionName.tokenize('.').collect { it as int }
+if (vParts.size() != 3 || vParts[1] > 99 || vParts[2] > 99) throw new GradleException("versionName 은 주.부.수 (부·수 0~99) 형식이어야 해요: ${appVersionName}")
+def appVersionCode = vParts[0] * 10000 + vParts[1] * 100 + vParts[2]
 
 android {
     namespace 'app.honeymoon.trip'
@@ -17,13 +22,14 @@ android {
         applicationId 'app.honeymoon.trip'
         minSdk 24
         targetSdk 35
-        versionCode buildNumber
-        versionName "1.1.${buildNumber}"
+        versionCode appVersionCode
+        versionName appVersionName
 
         resValue 'string', 'appName', '우리의 신혼여행'
         resValue 'string', 'launcherName', '신혼여행'
         resValue 'string', 'hostName', appHost
-        resValue 'string', 'launchUrl', appUrl
+        // 앱으로 열 때 설치된 버전을 웹 화면에 알려 줌 (새 버전 확인용)
+        resValue 'string', 'launchUrl', "${appUrl}?appv=${appVersionName}"
         resValue 'string', 'providerAuthority', 'app.honeymoon.trip.fileprovider'
         resValue 'string', 'assetStatements',
             "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${appHost}\\\"}}]"
@@ -61,6 +67,9 @@ android {
     buildFeatures { resValues true }
 }
 
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
 dependencies {
     implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    implementation 'androidx.core:core:1.13.1' // FileProvider (설치 화면에 APK 넘기기)
 }

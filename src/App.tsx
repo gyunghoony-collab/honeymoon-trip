@@ -8,6 +8,7 @@ import { db, useActiveTrip } from './lib/db'
 import { api } from './lib/api'
 import { startSync, syncNow, useSyncState } from './lib/sync'
 import { pushBack } from './lib/back'
+import { AppUpdate } from './components/AppUpdate'
 import { TripProvider } from './lib/trip'
 import type { Member, Place, Plan } from './lib/types'
 import { AuthGate, Login, Splash } from './components/Auth'
@@ -45,6 +46,7 @@ export default function App() {
     <>
       {meRow === undefined ? <Splash /> : meRow === null ? <AuthGate onDone={() => {}} /> : <Main info={meRow} />}
       <UpdatePrompt />
+      <AppUpdate />
       <Toaster position="top-center" richColors closeButton={false} toastOptions={{ style: { fontFamily: 'inherit', fontSize: 15 } }} offset={16} />
     </>
   )
@@ -156,9 +158,9 @@ function UpdatePrompt() {
   })
   useEffect(() => {
     if (!needRefresh) return
-    toast('새 버전이 있어요', {
+    toast('앱 화면이 새로 바뀌었어요', {
       duration: Infinity,
-      action: { label: '업데이트', onClick: () => void updateServiceWorker(true) },
+      action: { label: '적용', onClick: () => void updateServiceWorker(true) },
     })
   }, [needRefresh, updateServiceWorker])
   return null
