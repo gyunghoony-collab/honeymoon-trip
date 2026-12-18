@@ -1,0 +1,110 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:P;src:url(PretendardVariable.woff2)}
+:root{--bg:#f7f3ee;--card:#fffdfb;--ink:#221c16;--sub:#6c6359;--faint:#a1978b;--line:#ece4da;--ac:#b4513a;--acs:#f6e6de;--ok:#3b7a57;--warn:#b7791f;--warns:#fbf0dc;--sky:#2f5d8a;--skys:#e3ecf5}
+*{box-sizing:border-box}body{margin:0;font-family:P;background:#efe7de;padding:28px;width:1320px;color:var(--ink)}
+h1{margin:0 0 4px;font-size:28px}.lead{margin:0 0 22px;color:var(--sub);font-size:16px}
+.row{display:flex;gap:26px;align-items:flex-start}.col{width:400px}.cap{font-weight:800;font-size:18px;margin:0 0 4px}.cd{font-size:13.5px;color:var(--sub);margin:0 0 12px;line-height:1.5;min-height:60px}
+.ph{width:400px;height:820px;border-radius:40px;overflow:hidden;box-shadow:0 10px 30px #0002;border:8px solid #1d1a17;position:relative;
+  background:radial-gradient(120% 80% at 20% 0%,#e9b8a0 0%,#c9876c 35%,#7d4a3c 75%,#4a2e28 100%)}
+.sb{display:flex;justify-content:space-between;color:#fff;font-size:13px;font-weight:600;padding:10px 22px 0}
+.home{padding:18px 16px 0}
+.w{background:#fffaf6f2;border-radius:28px;padding:16px 18px;box-shadow:0 4px 18px #0003;margin-bottom:14px;color:var(--ink)}
+.wh{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--sub)}.wh img{width:18px;height:18px;border-radius:5px}.wh .r{margin-left:auto;font-weight:600}
+.dd{font-size:52px;font-weight:900;color:var(--ac);line-height:1;letter-spacing:-1px}
+.gap{font-size:13.5px;line-height:1.65}.gap b{color:var(--warn)}
+.foot{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:12.5px;color:var(--sub)}
+.big{display:flex;gap:12px;margin-top:10px}.tm{font-size:24px;font-weight:900;line-height:1}.tm small{display:block;font-size:12px;font-weight:700;color:var(--ac);margin-top:4px}
+.ti{font-size:18px;font-weight:800;line-height:1.25}.pl{font-size:13px;color:var(--sub);margin-top:3px}
+.prep{display:inline-block;margin-top:7px;font-size:12.5px;font-weight:700;color:var(--warn);background:var(--warns);border-radius:99px;padding:4px 10px}
+.go{margin-left:auto;align-self:flex-start;background:var(--skys);color:var(--sky);font-weight:800;font-size:13px;border-radius:14px;padding:9px 11px;white-space:nowrap}
+.next{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:13.5px;color:var(--sub)}.next b{color:var(--ink)}
+.sm{display:flex;gap:14px;margin-bottom:14px}.wsm{width:174px;background:#fffaf6f2;border-radius:24px;padding:13px 15px;box-shadow:0 4px 18px #0003}
+.wsm .a{font-size:12px;font-weight:700;color:var(--sub)}.wsm .b{font-size:30px;font-weight:900;color:var(--ac);line-height:1.15}.wsm .c{font-size:12.5px;color:var(--sub)}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 0;margin-top:6px}.ap{text-align:center;color:#fff;font-size:11.5px;font-weight:600;text-shadow:0 1px 3px #0006}
+.ap i{display:block;width:54px;height:54px;border-radius:50%;margin:0 auto 5px;background:#ffffffd9}.ap img{width:54px;height:54px;border-radius:50%;display:block;margin:0 auto 5px}
+.dock{position:absolute;left:16px;right:16px;bottom:22px}
+.bk{display:flex;align-items:center;gap:11px;margin-top:8px}.bk .ic{width:38px;height:38px;border-radius:12px;background:var(--acs);display:grid;place-items:center;font-size:19px}
+.bk .t{font-weight:800;font-size:15px}.bk .s{font-size:12.5px;color:var(--sub)}.code{font-family:ui-monospace,monospace;font-weight:800;color:var(--ink);letter-spacing:.5px}
+.vb{margin-left:auto;background:var(--ac);color:#fff;font-weight:800;font-size:12.5px;border-radius:12px;padding:8px 10px}
+.dim{position:absolute;inset:0;background:#0007}
+.pop{position:absolute;left:96px;bottom:250px;width:230px;background:#fffaf6;border-radius:22px;box-shadow:0 8px 30px #0005;padding:6px 0;z-index:3}
+.pop div{display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:15.5px;font-weight:700}.pop div span{width:32px;height:32px;border-radius:50%;background:var(--acs);display:grid;place-items:center;font-size:16px}
+.pop .hint{font-size:11.5px;font-weight:500;color:var(--faint);padding:6px 16px 8px;display:block;border-top:1px solid var(--line);margin-top:2px}
+.lift{position:absolute;z-index:3;left:146px;bottom:166px;text-align:center;color:#fff;font-size:11.5px;font-weight:700}
+.lift img{width:62px;height:62px;border-radius:50%;box-shadow:0 0 0 6px #ffffff55,0 6px 20px #0006}
+.finger{position:absolute;z-index:4;left:178px;bottom:150px;width:46px;height:46px;border-radius:50%;background:#ffffff66;border:3px solid #fff}
+.step{display:flex;gap:9px;font-size:13.5px;line-height:1.5;color:var(--ink);margin-bottom:6px}.step em{font-style:normal;flex:none;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#fff;font-size:12px;display:grid;place-items:center;margin-top:1px}
+.tag{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:var(--ac);border-radius:8px;padding:3px 8px;margin-bottom:6px}
+</style>
+<h1>위젯 · 바로가기 미리보기</h1>
+<p class="lead">휴대폰 홈 화면에 앱 내용을 바로 띄워요. 앱을 안 열어도 "다음에 뭐 하지, 어디 가지"가 보여요. (내용은 예시)</p>
+<div class="row">
+
+<div class="col">
+<span class="tag">① 다음 일정 위젯 (4×2) + ③ 작은 D-day (2×1)</span>
+<p class="cap">여행 전 — D-day와 아직 안 된 준비</p>
+<p class="cd">출발까지 남은 날과 덜 된 준비를 보여 줘요. 누르면 앱의 "오늘" 화면이 열려요. 왼쪽 아래 작은 위젯은 ③ D-day 위젯(2×1)으로, 넣고 싶을 때만.</p>
+<div class="ph"><div class="sb"><span>9:41</span><span>▲ ◼ 85%</span></div><div class="home">
+ <div class="w">
+  <div class="wh"><img src="../../public/icon.svg">Two Tickets<span class="r">유럽 신혼여행</span></div>
+  <div style="display:flex;gap:16px;align-items:center;margin-top:10px">
+   <div><div class="dd">D-14</div><div style="font-size:12.5px;color:var(--sub);margin-top:4px">1/24 (일) 출발</div></div>
+   <div class="gap"><div style="font-weight:800;color:var(--ink)">아직 안 된 준비</div>· 준비물 <b>4개</b> (여권 외)<br>· 숙소 없는 밤 <b>1일</b> (2/1)<br>· 교통편 없는 이동일 <b>2일</b></div>
+  </div>
+  <div class="foot">밀라노 → 피렌체 → 베니스 → 파리 · 9박 10일</div>
+ </div>
+ <div class="sm">
+  <div class="wsm"><div class="a">✈️ 유럽 신혼여행</div><div class="b">D-14</div><div class="c">밀라노 출발까지</div></div>
+  <div style="flex:1" class="apps"><div class="ap"><i></i>카카오톡</div><div class="ap"><i></i>사진</div></div>
+ </div>
+ <div class="apps"><div class="ap"><i></i>구글맵</div><div class="ap"><i></i>캘린더</div><div class="ap"><i></i>카메라</div><div class="ap"><img src="../../public/icon.svg">Two Tickets</div></div>
+</div>
+<div class="dock apps"><div class="ap"><i></i>전화</div><div class="ap"><i></i>메시지</div><div class="ap"><i></i>크롬</div><div class="ap"><i></i>설정</div></div>
+</div></div>
+
+<div class="col">
+<span class="tag">① 다음 일정 위젯 + ② 오늘 예약 위젯 (4×1)</span>
+<p class="cap">여행 중 — 다음 일정과 오늘 쓰는 예약</p>
+<p class="cd">다음 일정·남은 시간·챙길 것을 보여 주고, [길찾기]는 구글맵을 바로 열어요. 오늘 예약은 예약번호가 보이고 [바우처]를 누르면 사진이 열려요.</p>
+<div class="ph"><div class="sb"><span>13:20</span><span>▲ ◼ 62%</span></div><div class="home">
+ <div class="w">
+  <div class="wh"><img src="../../public/icon.svg">8일차 · 파리<span class="r">☀️ 9°</span></div>
+  <div class="big">
+   <div class="tm">14:00<small>40분 뒤</small></div>
+   <div style="min-width:0"><div class="ti">파리 스냅 촬영</div><div class="pl">📍 트로카데로 광장</div><span class="prep">🎒 아직: 커플룩 B세트</span></div>
+   <div class="go">길찾기</div>
+  </div>
+  <div class="next">그다음 &nbsp;<b>17:30</b> 바토무슈 유람선 · <b>저녁</b> 식당 (미정)</div>
+ </div>
+ <div class="w" style="padding:13px 16px">
+  <div class="wh"><img src="../../public/icon.svg">오늘 예약<span class="r">1개</span></div>
+  <div class="bk"><div class="ic">🎫</div><div><div class="t">바토무슈 유람선 17:30</div><div class="s">예약번호 <span class="code">BM29-3184</span></div></div><div class="vb">바우처</div></div>
+ </div>
+ <div class="apps"><div class="ap"><i></i>구글맵</div><div class="ap"><i></i>파파고</div><div class="ap"><i></i>카메라</div><div class="ap"><img src="../../public/icon.svg">Two Tickets</div></div>
+</div>
+<div class="dock apps"><div class="ap"><i></i>전화</div><div class="ap"><i></i>메시지</div><div class="ap"><i></i>크롬</div><div class="ap"><i></i>설정</div></div>
+</div></div>
+
+<div class="col">
+<span class="tag">④ 앱 아이콘 길게 누르기 바로가기</span>
+<p class="cap">아이콘을 꾹 누르면 바로가기 메뉴</p><div style="min-height:60px">
+<div class="step"><em>1</em><span>홈 화면의 Two Tickets 아이콘을 <b>1초쯤 꾹</b> 누르면</span></div>
+<div class="step"><em>2</em><span>작은 메뉴가 떠요. 고르면 앱이 <b>그 화면으로 바로</b> 열려요 (예: "경비 적기" → 바로 입력 칸)</span></div></div>
+<div class="ph" style="margin-top:12px"><div class="sb"><span>20:05</span><span>▲ ◼ 40%</span></div><div class="home">
+ <div class="w" style="opacity:.9"><div class="wh"><img src="../../public/icon.svg">8일차 · 파리<span class="r">☀️ 9°</span></div><div style="height:90px"></div></div>
+ <div class="apps" style="margin-top:20px"><div class="ap"><i></i>구글맵</div><div class="ap"><i></i>파파고</div><div class="ap"><i></i>카메라</div><div class="ap"><i></i>사진</div></div>
+</div>
+<div class="dim"></div>
+<div class="pop">
+ <div><span>☀️</span>오늘</div>
+ <div><span>🎫</span>예약 보기</div>
+ <div><span>💶</span>경비 적기</div>
+ <div><span>🧳</span>준비물</div>
+ <span class="hint">메뉴 하나를 끌어 놓으면 홈 화면에 따로 아이콘이 생겨요</span>
+</div>
+<div class="lift"><img src="../../public/icon.svg"><div>Two Tickets</div></div>
+<div class="finger"></div>
+<div class="dock apps" style="z-index:1"><div class="ap"><i></i>전화</div><div class="ap"><i></i>메시지</div><div class="ap"><i></i>크롬</div><div class="ap"><i></i>설정</div></div>
+</div></div>
+
+</div>
