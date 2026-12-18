@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
-  Bell, ChevronRight, ClipboardCheck, Copy, Download, Map as MapIcon, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet,
+  Bell, ChevronRight, LayoutGrid, ClipboardCheck, Copy, Download, Map as MapIcon, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet,
 } from 'lucide-react'
 import type { MeInfo } from '../App'
 import { api } from '../lib/api'
@@ -22,6 +22,8 @@ import { BackupsPage } from './Backups'
 import { manualCheck, readUpdate, useAppUpdate } from '../lib/appUpdate'
 import { CHECKLIST_TOTAL, ChecklistPage, checklistDone } from './Checklist'
 import { OfflineMapsPage } from './OfflineMaps'
+import { takeParam } from '../lib/deeplink'
+import { compareVersions } from '../lib/version'
 import { NotifyPage } from './Notify'
 import { setMorePage, useMorePage } from '../lib/morePage'
 
@@ -30,7 +32,8 @@ export function MoreScreen({ info }: { info: MeInfo }) {
   const { trip, tripId } = useTrip()
   const page = useMorePage()
   const setPage = setMorePage
-  const [sheet, setSheet] = useState<'trip' | 'account' | 'trips' | 'apk' | null>(null)
+  // 위젯의 "눌러서 연결"로 열었으면 위젯 연결 창부터
+  const [sheet, setSheet] = useState<'trip' | 'account' | 'trips' | 'apk' | 'widget' | null>(() => (takeParam('widget') === 'link' ? 'widget' : null))
   const sync = useSyncState()
   const packs = useItems('pack', tripId)
   const expenses = useItems('expense', tripId)
@@ -109,6 +112,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
             sub={IN_APP ? '설치되어 있어요 · 짝꿍에게 보낼 때 여기서' : '내려받아 설치하면 주소창 없이 앱처럼 열려요'}
             onClick={() => setSheet('apk')}
           />
+          <Row icon={LayoutGrid} title="홈 화면 위젯" sub="다음 일정 · 오늘 예약을 홈 화면에" onClick={() => setSheet('widget')} />
           <UpdateCheckRow />
           <Row icon={ClipboardCheck} title="설치 점검표" sub={`${CHECKLIST_TOTAL}개 중 ${checklistDone()}개 확인`} onClick={() => setPage('check')} />
         </List>
@@ -133,6 +137,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
       <TripSheet open={sheet === 'trip'} trip={trip} onClose={() => setSheet(null)} />
       <TripPicker open={sheet === 'trips'} onClose={() => setSheet(null)} currentId={trip.id} />
       <ApkSheet open={sheet === 'apk'} onClose={() => setSheet(null)} />
+      <WidgetSheet open={sheet === 'widget'} onClose={() => setSheet(null)} />
       <AccountSheet open={sheet === 'account'} onClose={() => setSheet(null)} info={info} />
     </div>
   )
@@ -201,6 +206,58 @@ function ApkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       </Btn>
       <p className="mt-4 text-[12px] leading-snug text-faint">
         안드로이드 전용이에요. 이미 홈 화면에 추가한 아이콘이 있다면 앱 설치 후 그 아이콘은 지워도 돼요(데이터는 서버에 있어 그대로예요).
+      </p>
+    </Sheet>
+  )
+}
+
+// 홈 화면 위젯: 위젯 전용 열쇠를 받아 안드로이드 앱에 넘김 (honeymoontrip://widget)
+const WIDGET_MIN = '1.2.4'
+function WidgetSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const installed = readUpdate().installed
+  const ready = IN_APP && !!installed && compareVersions(installed, WIDGET_MIN) >= 0
+  const link = async () => {
+    setBusy(true)
+    try {
+      const { token } = await api<{ token: string }>('/api/widget/token', { body: {} })
+      location.href = `intent://widget?token=${encodeURIComponent(token)}#Intent;scheme=honeymoontrip;package=app.honeymoon.trip;end`
+      onClose()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : '연결하지 못했어요. 인터넷 연결을 확인해 주세요.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const steps: Array<[string, string]> = [
+    ['홈 화면 빈 곳을 꾹 누르기', '"위젯"을 누르고 Two Tickets를 찾아요.'],
+    ['위젯 고르기', '"다음 일정"(큰 것)이나 "오늘 예약"(가로로 긴 것)을 끌어다 놓아요.'],
+    ['아래 "위젯 연결하기" 누르기', '한 번만 하면 돼요. 위젯을 눌러도 여기로 와요. 위젯은 30분마다 새로 고쳐져요.'],
+  ]
+  return (
+    <Sheet open={open} onClose={onClose} title="홈 화면 위젯">
+      <ol className="mb-5 space-y-3">
+        {steps.map(([t, d], i) => (
+          <li key={t} className="flex gap-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-[14px] font-bold text-accent">{i + 1}</span>
+            <span>
+              <b className="block text-[15px]">{t}</b>
+              <span className="text-[13px] leading-snug text-sub">{d}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      {ready ? (
+        <Btn block icon={LayoutGrid} onClick={link} loading={busy}>
+          위젯 연결하기
+        </Btn>
+      ) : (
+        <p className="rounded-2xl bg-warn-soft p-3 text-[14px] leading-relaxed text-warn">
+          {IN_APP ? `위젯은 안드로이드 앱 ${WIDGET_MIN} 이상에서 돼요. 더보기 → 새 버전 확인으로 먼저 업데이트해 주세요.` : '위젯은 휴대폰에 설치한 Two Tickets 앱에서만 연결할 수 있어요.'}
+        </p>
+      )}
+      <p className="mt-4 text-[12px] leading-snug text-faint">
+        위젯에는 다음 일정·오늘 예약(예약번호 포함)만 보여요. 홈 화면 아이콘을 꾹 누르면 오늘·예약·경비 적기·준비물로 바로 가는 메뉴도 있어요.
       </p>
     </Sheet>
   )

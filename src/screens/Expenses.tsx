@@ -1,5 +1,6 @@
 // 경비: 유로로 적으면 원화로 바꿔서 합계. 누가 냈는지, 카드·현금
 import { useMemo, useState } from 'react'
+import { takeParam } from '../lib/deeplink'
 import { toast } from 'sonner'
 import { Plus, Trash2, Wallet } from 'lucide-react'
 import { removeItem, restoreItem, saveItem, useItems } from '../lib/db'
@@ -17,7 +18,9 @@ export function ExpensesPage({ onClose }: { onClose: () => void }) {
   const cur = trip.data.currency
   const fx = useFx(cur)
   const expenses = useItems('expense', tripId)
-  const [edit, setEdit] = useState<Edit | null>(null)
+  const blank = (): Edit => ({ data: { date: phase === 'during' ? today : trip.data.start, title: '', amount: 0, currency: cur, category: 'food', paidBy: 'together', method: 'card' } })
+  // 아이콘 길게 누르기 → "경비 적기"로 열었을 때 입력 칸 바로 열기
+  const [edit, setEdit] = useState<Edit | null>(() => (takeParam('new') ? blank() : null))
 
   const krwOf = (e: Expense) => e.krw ?? toKrw(e.amount, e.currency, fx) ?? 0
   const { total, byWho, byDate, localTotal } = useMemo(() => {
@@ -92,9 +95,7 @@ export function ExpensesPage({ onClose }: { onClose: () => void }) {
       <Fab
         icon={Plus}
         label="쓴 돈 적기"
-        onClick={() =>
-          setEdit({ data: { date: phase === 'during' ? today : trip.data.start, title: '', amount: 0, currency: cur, category: 'food', paidBy: 'together', method: 'card' } })
-        }
+        onClick={() => setEdit(blank())}
       />
       <ExpenseSheet edit={edit} onClose={() => setEdit(null)} />
     </SubPage>

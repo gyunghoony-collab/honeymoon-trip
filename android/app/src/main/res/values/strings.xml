@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 앱 아이콘 길게 누르기 바로가기 -->
+    <string name="shortcutToday">오늘</string>
+    <string name="shortcutBookings">예약 보기</string>
+    <string name="shortcutExpense">경비 적기</string>
+    <string name="shortcutPack">준비물</string>
+    <!-- 홈 화면 위젯 -->
+    <string name="widgetNextName">다음 일정</string>
+    <string name="widgetNextDesc">다음 일정·남은 시간·챙길 것, 여행 전엔 D-day와 안 된 준비</string>
+    <string name="widgetBookingName">오늘 예약</string>
+    <string name="widgetBookingDesc">오늘 쓰는 예약의 예약번호와 바우처</string>
+</resources>

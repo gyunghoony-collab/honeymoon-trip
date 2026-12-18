@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱 아이콘을 꾹 누르면 나오는 바로가기 (주소는 android/app/build.gradle 의 appHost 와 같아야 함) -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="today"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_today"
+        android:shortcutShortLabel="@string/shortcutToday"
+        android:shortcutLongLabel="@string/shortcutToday">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://app-production-2c2c40e2.up.railway.app/?tab=today"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:targetPackage="app.honeymoon.trip" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="bookings"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_bookings"
+        android:shortcutShortLabel="@string/shortcutBookings"
+        android:shortcutLongLabel="@string/shortcutBookings">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://app-production-2c2c40e2.up.railway.app/?tab=bookings"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:targetPackage="app.honeymoon.trip" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="expense"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_expense"
+        android:shortcutShortLabel="@string/shortcutExpense"
+        android:shortcutLongLabel="@string/shortcutExpense">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://app-production-2c2c40e2.up.railway.app/?tab=more&amp;page=expense&amp;new=1"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:targetPackage="app.honeymoon.trip" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="pack"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_pack"
+        android:shortcutShortLabel="@string/shortcutPack"
+        android:shortcutLongLabel="@string/shortcutPack">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://app-production-2c2c40e2.up.railway.app/?tab=more&amp;page=pack"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:targetPackage="app.honeymoon.trip" />
+    </shortcut>
+</shortcuts>

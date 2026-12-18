@@ -19,7 +19,8 @@ import {
 import { listBackups, makeBackup, restoreBackup, startBackupSchedule } from './backup.ts'
 import { importLegacy } from './legacy.ts'
 import { apkFile, latestRelease, readApk } from './appRelease.ts'
-import { getSub, publicKey, removeSub, saveSub, sendTest, startNotifySchedule } from './notify.ts'
+import { getSub, loadBundles, publicKey, removeSub, saveSub, sendTest, startNotifySchedule } from './notify.ts'
+import { createWidgetToken, widgetData, widgetMember } from './widget.ts'
 
 const PROD = process.env.NODE_ENV === 'production'
 const DIST = join(process.cwd(), 'dist')
@@ -75,7 +76,7 @@ app.post('/api/recover', async (c) => {
 
 // 여기부터는 로그인한 사람만
 app.use('/api/*', async (c, next) => {
-  const open = ['/api/status', '/api/setup', '/api/login', '/api/health', '/api/recover', '/api/app/latest']
+  const open = ['/api/status', '/api/setup', '/api/login', '/api/health', '/api/recover', '/api/app/latest', '/api/widget']
   if (open.includes(c.req.path)) return next()
   const m = sessionMember(getCookie(c, SESSION_COOKIE))
   if (!m) return c.json({ error: 'login required' }, 401)
@@ -411,6 +412,17 @@ app.post('/api/notify/test', async (c) => {
   if (!body.success) return c.json({ error: 'bad request' }, 400)
   const ok = await sendTest(body.data.endpoint, c.get('member').name)
   return ok ? c.json({ ok: true }) : c.json({ error: '알림을 보내지 못했어요. 알림을 껐다 다시 켜 주세요.' }, 502)
+})
+
+// ── 홈 화면 위젯 (안드로이드 앱) ───────────────────────────
+// 앱에서 "위젯 연결"을 누르면 위젯 전용 열쇠를 줌 → 위젯은 그 열쇠로 요약만 읽어 감
+app.post('/api/widget/token', (c) => c.json({ token: createWidgetToken(c.get('member').id) }))
+app.get('/api/widget', (c) => {
+  c.header('cache-control', 'no-store')
+  const member = widgetMember(c.req.header('x-widget-token') || c.req.query('t'))
+  if (!member) return c.json({ ok: false, error: 'link' }, 401)
+  const tz = (c.req.query('tz') || 'Asia/Seoul').slice(0, 60)
+  return c.json(widgetData(loadBundles(), member, tz))
 })
 
 app.all('/api/*', (c) => c.json({ error: 'not found' }, 404))

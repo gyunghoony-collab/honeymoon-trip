@@ -43,6 +43,8 @@
             <meta-data android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION" android:value="portrait" />
             <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="customtabs" />
             <meta-data android:name="android.support.customtabs.trusted.METADATA_SHARE_TARGET" android:resource="@string/shareTarget" />
+            <!-- 앱 아이콘을 꾹 누르면 나오는 바로가기 (오늘·예약 보기·경비 적기·준비물) -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -87,6 +89,43 @@
                 <data android:scheme="honeymoontrip" android:host="update" />
             </intent-filter>
         </activity>
+
+        <!-- 홈 화면 위젯 연결: 웹 화면의 [위젯 연결하기]가 honeymoontrip://widget?token=... 으로 엶 (화면 없이 저장하고 닫힘) -->
+        <activity
+            android:name=".WidgetLinkActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="honeymoontrip" android:host="widget" />
+            </intent-filter>
+        </activity>
+
+        <!-- 홈 화면 위젯 ① 다음 일정 -->
+        <receiver
+            android:name=".NextPlanWidget"
+            android:exported="false"
+            android:label="@string/widgetNextName">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_next_info" />
+        </receiver>
+
+        <!-- 홈 화면 위젯 ② 오늘 예약 -->
+        <receiver
+            android:name=".BookingWidget"
+            android:exported="false"
+            android:label="@string/widgetBookingName">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_booking_info" />
+        </receiver>
 
         <activity
             android:name="com.google.androidbrowserhelper.trusted.WebViewFallbackActivity"

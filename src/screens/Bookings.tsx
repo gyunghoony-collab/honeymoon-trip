@@ -1,11 +1,12 @@
 // 예약: 숙소·교통·입장권을 날짜순으로. 예약번호 복사, 바우처 사진 크게 보기(오프라인 보관)
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { Copy, MapPin, Navigation, Pencil, Plus, Ticket, Trash2, TriangleAlert, Wallet } from 'lucide-react'
 import { removeItem, restoreItem, saveItem, useItems } from '../lib/db'
 import { addDays, nightsBetween, prettyTime, shortDate } from '../lib/dates'
 import { BOOKING_TYPES, CURRENCIES, directionsUrl, mapsUrl, money } from '../lib/labels'
 import { useTrip } from '../lib/trip'
+import { takeParam } from '../lib/deeplink'
 import type { Booking, BookingType, Item, Place } from '../lib/types'
 import { Header } from '../components/Header'
 import { PlacePicker } from '../components/PlacePicker'
@@ -48,6 +49,14 @@ export function BookingsScreen() {
   const { trip, tripId, today } = useTrip()
   const bookings = useItems('booking', tripId)
   const [detail, setDetail] = useState<Item<'booking'> | null>(null)
+  // 위젯의 [바우처]로 열었을 때: 그 예약 상세 바로 열기
+  const [want, setWant] = useState(() => takeParam('booking'))
+  useEffect(() => {
+    if (!want || !bookings) return
+    const b = bookings.find((x) => x.id === want)
+    if (b) setDetail(b)
+    setWant(null)
+  }, [want, bookings])
   const [edit, setEdit] = useState<BookingEdit | null>(null)
 
   const sorted = useMemo(

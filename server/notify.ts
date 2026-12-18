@@ -99,7 +99,7 @@ export async function sendTest(endpoint: string, name: string) {
   return send(row, { title: '🔔 알림이 잘 와요!', body: `${name}님 휴대폰으로 시험 알림을 보냈어요.`, url: '/?tab=more&page=notify', tag: 'test' })
 }
 
-function loadBundles(): TripBundle[] {
+export function loadBundles(): TripBundle[] {
   const rows = db.prepare("SELECT id, trip_id, kind, data FROM items WHERE deleted = 0 AND kind IN ('trip','plan','booking','pack')").all() as Array<{ id: string; trip_id: string; kind: string; data: string }>
   const map = new Map<string, TripBundle>()
   const get = (id: string) => {
@@ -111,7 +111,7 @@ function loadBundles(): TripBundle[] {
     const data = JSON.parse(r.data)
     if (r.kind === 'trip') get(r.id).trip = data
     else if (r.kind === 'plan') get(r.trip_id).plans.push(data)
-    else if (r.kind === 'booking') get(r.trip_id).bookings.push(data)
+    else if (r.kind === 'booking') get(r.trip_id).bookings.push({ ...data, id: r.id })
     else if (r.kind === 'pack') get(r.trip_id).packs.push(data)
   }
   return [...map.values()].filter((b) => b.trip.start)

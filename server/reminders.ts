@@ -21,9 +21,9 @@ type Place = { name?: string }
 export type Prep = { id: string; text: string; done?: boolean }
 export type TripData = { name: string; start: string; end: string; cities?: string[]; dayCities?: Record<string, string>; currency?: string }
 export type PlanData = { date: string; time: string; slot?: string; title: string; category?: string; place?: Place | null; done?: boolean; prep?: Prep[] }
-export type BookingData = { type: string; title: string; date: string; endDate?: string; code?: string; files?: string[] }
+export type BookingData = { type: string; title: string; date: string; endDate?: string; time?: string; code?: string; files?: string[] }
 export type PackData = { name: string; owner: MemberId | 'both'; done: boolean; must?: boolean }
-export type TripBundle = { id: string; trip: TripData; plans: PlanData[]; bookings: BookingData[]; packs: PackData[] }
+export type TripBundle = { id: string; trip: TripData; plans: PlanData[]; bookings: Array<BookingData & { id?: string }>; packs: PackData[] }
 
 export type Reminder = { key: string; title: string; body: string; url: string; tag: string }
 
