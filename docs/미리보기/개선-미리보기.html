@@ -1,0 +1,149 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:P;src:url(PretendardVariable.woff2)}
+:root{--bg:#f7f3ee;--card:#fff;--card2:#fbf8f4;--ink:#221c16;--sub:#6c6359;--faint:#a1978b;--line:#e9e2d8;--ac:#b4513a;--acs:#f6e6de;--ok:#3b7a57;--oks:#e3f0e8;--warn:#b7791f;--warns:#fbf0dc;--sky:#2f5d8a;--skys:#e3ecf5;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;font-family:P;background:#efe7de;padding:28px;width:1290px;color:var(--ink)}
+h1{margin:0 0 4px;font-size:28px}.lead{margin:0 0 20px;color:var(--sub);font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(3,390px);gap:34px 26px}
+.tag{display:inline-block;font-size:12.5px;font-weight:800;color:#fff;background:var(--ac);border-radius:8px;padding:3px 9px;margin-bottom:5px}
+.cap{font-weight:800;font-size:17px;margin:0 0 3px}.cd{font-size:13px;color:var(--sub);margin:0 0 10px;line-height:1.5;min-height:58px}
+.ph{width:390px;height:760px;border-radius:38px;overflow:hidden;background:var(--bg);box-shadow:0 10px 30px #0002;border:8px solid #1d1a17;position:relative}
+.top{padding:40px 16px 6px;font-weight:800;font-size:20px;display:flex;align-items:center;gap:8px}.top small{font-size:13px;color:var(--sub);font-weight:600;display:block}
+.bd{padding:4px 14px}.sec{font-size:13px;font-weight:700;color:var(--sub);margin:14px 4px 7px}
+.card{background:var(--card);border-radius:20px;padding:14px;box-shadow:0 1px 2px #3c28140d,0 4px 14px #3c28140f;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px}.mut{color:var(--sub);font-size:13px}.b{font-weight:800}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;margin-top:8px}.seg span{flex:1;text-align:center;font-size:13px;font-weight:700;color:var(--faint);padding:7px 0;border-radius:9px}.seg span.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0001}
+.btn{background:var(--ac);color:#fff;text-align:center;font-weight:700;border-radius:14px;padding:12px;font-size:15px}.btn.l{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn.s{background:var(--acs);color:var(--ac)}
+.lock{background:linear-gradient(170deg,#2c3e50,#6b4a3a);height:100%;padding:46px 12px 0;color:#fff}
+.clock{text-align:center;font-size:60px;font-weight:300;line-height:1}.date{text-align:center;font-size:14px;opacity:.85;margin-bottom:16px}
+.n{background:#ffffffe8;color:var(--ink);border-radius:20px;padding:11px 13px;margin-bottom:8px}.nh{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--sub)}.nh img{width:16px;height:16px;border-radius:4px}.nh span{margin-left:auto}
+.nt{font-weight:800;font-size:14.5px;margin:4px 0 2px}.nb{font-size:13px;line-height:1.45;color:#3a2f27}
+.field{border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:10px 12px;font-size:15px}
+.chip{display:inline-block;font-size:12.5px;font-weight:700;border-radius:99px;padding:5px 10px;background:var(--card2);border:1px solid var(--line);color:var(--sub);margin:0 4px 5px 0}.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.big{font-size:44px;font-weight:900;letter-spacing:-1px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:12px 16px 18px;box-shadow:0 -4px 24px #0003}
+.dim{position:absolute;inset:0;background:#0006}
+.line{padding:9px 11px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;font-size:13.5px;background:#fff;font-family:ui-monospace,monospace}.line.sel{border:2px solid var(--ac);background:var(--acs)}
+.sug{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.sug:first-child{border:0}.sug .k{color:var(--sub);width:62px;font-size:12.5px}.sug .v{flex:1;font-weight:800}.sug .go{background:var(--ac);color:#fff;font-size:12px;font-weight:800;border-radius:10px;padding:5px 9px}
+.bar{height:9px;background:#eee4d8;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:9px}
+.call{margin-left:auto;background:var(--oks);color:var(--ok);font-weight:800;font-size:12.5px;border-radius:12px;padding:7px 11px;white-space:nowrap}
+.ph2{width:390px;height:760px}
+.ph .tabs{position:absolute;bottom:0;left:0;right:0;height:56px;background:#fffdfa;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--faint);font-weight:700}
+.note{margin-top:26px;background:#fff;border-radius:18px;padding:16px 20px;font-size:14.5px;line-height:1.6}
+</style>
+<h1>개선 9가지 미리보기</h1>
+<p class="lead">출발 전에 넣으면 좋은 것부터 순서대로예요. (화면 속 내용은 예시, 전화번호는 만들 때 공식 사이트로 다시 확인)</p>
+<div class="grid">
+
+<!-- 1 예약 알림 -->
+<div><span class="tag">① 예약 시간 알림</span><p class="cap">비행기·기차·체크아웃을 미리</p><p class="cd">예약에 적힌 시간으로 알려요. 출발 2시간 전(또는 1시간 전), 체크아웃 날 아침 9시. 알림 화면에서 끌 수 있어요.</p>
+<div class="ph"><div class="lock"><div class="clock">8:30</div><div class="date">1월 24일 일요일</div>
+<div class="n"><div class="nh"><img src="../../public/icon.svg">Two Tickets<span>지금</span></div><div class="nt">✈️ 2시간 뒤 출발 · 인천 → 밀라노</div><div class="nb">10:30 출발 · 예약번호 <b>ABC123</b><br>📎 전자항공권 PDF 있음 — 누르면 바로 열려요</div></div>
+<div class="n"><div class="nh"><img src="../../public/icon.svg">Two Tickets<span>1/27 09:00</span></div><div class="nt">🏨 오늘 체크아웃 · NYX Hotel Milan</div><div class="nb">체크아웃 11:00 · 오늘 밤은 피렌체 Hotel Brunelleschi</div></div>
+<div class="n"><div class="nh"><img src="../../public/icon.svg">Two Tickets<span>1/27 13:10</span></div><div class="nt">🚄 1시간 뒤 기차 · 밀라노 → 피렌체</div><div class="nb">14:10 · 예약번호 <b>PNR 8KX2M</b> · 탑승 15분 전 플랫폼 확인</div></div>
+<div class="n" style="background:#fffdfae8"><div class="b" style="font-size:13.5px">더보기 → 알림 (새로 생기는 칸)</div><div class="mut" style="margin-top:4px">예약 알림 (비행기·기차·버스·투어)</div><div class="seg"><span>끔</span><span>1시간 전</span><span class="on">2시간 전</span></div><div class="row" style="margin-top:8px;font-size:13.5px">체크아웃 날 아침 9시<span style="margin-left:auto;width:40px;height:24px;border-radius:99px;background:var(--ac);display:inline-block"></span></div></div>
+</div></div></div>
+
+<!-- 2 환율 계산기 -->
+<div><span class="tag">② 환율 계산기</span><p class="cap">유로를 넣으면 바로 원화</p><p class="cd">오늘 화면 맨 위 카드. ⇄ 로 원→유로도 돼요. 인터넷이 없으면 마지막 환율로 계산하고 [경비로 적기]로 바로 저장.</p>
+<div class="ph"><div class="top"><div><small>4일차 · 피렌체</small>오늘</div></div><div class="bd">
+<div class="card"><div class="row"><span class="b">환율 계산</span><span class="mut" style="margin-left:auto">1€ = 1,432원 · 12/20</span></div>
+<div class="row" style="margin-top:10px"><div class="field" style="flex:1;font-size:26px;font-weight:800">€ 23.50</div><div style="width:42px;height:42px;border-radius:12px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;font-size:18px">⇄</div></div>
+<div style="margin-top:10px;font-size:30px;font-weight:900;color:var(--ac)">= 33,650원</div>
+<div style="margin-top:8px"><span class="chip">€5</span><span class="chip">€10</span><span class="chip">€20</span><span class="chip">€50</span><span class="chip">€100</span></div>
+<div class="row" style="gap:8px;margin-top:6px"><div class="btn s" style="flex:1">경비로 적기</div><div class="btn l" style="flex:1">지우기</div></div></div>
+<div class="sec">오늘 일정 4개</div>
+<div class="card"><div class="row"><span class="b">10:00</span>우피치 미술관</div></div><div class="card"><div class="row"><span class="b">오후</span>두오모 · 쿠폴라</div></div>
+</div><div class="tabs"><span>오늘</span><span>일정</span><span>지도</span><span>예약</span><span>더보기</span></div></div></div>
+
+<!-- 3 보여주기 카드 -->
+<div><span class="tag">③ 보여 주기 카드</span><p class="cap">택시·길 물을 때 휴대폰만 내밀기</p><p class="cd">오늘 화면 "오늘 묵는 곳"의 [보여 주기]. 그 나라 말 인사 + 숙소 이름·주소를 화면 가득. 보는 동안 화면이 안 꺼져요. 일정 장소에서도 돼요.</p>
+<div class="ph" style="background:#fff"><div style="padding:50px 24px 0;height:100%;display:flex;flex-direction:column">
+<div class="mut" style="font-size:14px">🇮🇹 이탈리아어 · 오늘 묵는 곳</div>
+<div style="font-size:26px;font-weight:700;margin-top:18px;color:var(--sub)">Per favore, mi porti a:</div>
+<div style="font-size:16px;color:var(--faint);margin-top:2px">Please take me to:</div>
+<div style="font-size:44px;font-weight:900;line-height:1.1;margin-top:26px">Hotel Brunelleschi</div>
+<div style="font-size:26px;font-weight:600;line-height:1.35;margin-top:18px">Piazza Santa Elisabetta, 3<br>50122 Firenze FI<br>Italia</div>
+<div style="font-size:20px;margin-top:22px;color:var(--sub)">☎ +39 055 27370</div>
+<div style="margin-top:auto;margin-bottom:28px;display:flex;gap:8px"><div class="btn l" style="flex:1">길찾기</div><div class="btn l" style="flex:1">글자 크게</div><div class="btn" style="flex:1">닫기</div></div>
+</div></div></div>
+
+<!-- 4 비상 정보 -->
+<div><span class="tag">④ 비상 정보</span><p class="cap">분실·사고 때 한 화면에서</p><p class="cd">더보기 → 비상 정보. 인터넷 없이도 열리고 [전화]로 바로 걸어요. 카드사·보험은 직접 적는 칸(카드 번호 자체는 저장 안 함).</p>
+<div class="ph"><div class="top">비상 정보</div><div class="bd">
+<div class="card" style="background:#fdecea"><div class="b" style="color:var(--red)">🚨 긴급 (경찰·구급·화재)</div><div class="row" style="margin-top:6px"><span class="big" style="font-size:34px;color:var(--red)">112</span><span class="mut">유럽 어디서나 무료</span><span class="call" style="background:var(--red);color:#fff">전화</span></div></div>
+<div class="card"><div class="row"><div><div class="b">외교부 영사콜센터</div><div class="mut">+82-2-3210-0404 · 24시간 한국어</div></div><span class="call">전화</span></div></div>
+<div class="card"><div class="row"><div><div class="b">주이탈리아 대한민국 대사관</div><div class="mut">로마 · 대표번호</div></div><span class="call">전화</span></div>
+<div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div><div class="b">주프랑스 대한민국 대사관</div><div class="mut">파리 · 대표번호</div></div><span class="call">전화</span></div></div>
+<div class="card"><div class="b">카드 분실 신고 <span class="mut" style="font-weight:500">(직접 적기)</span></div>
+<div class="row" style="margin-top:8px"><div><div style="font-weight:700">○○카드 (경훈)</div><div class="mut">해외 분실신고 +82-2-…</div></div><span class="call">전화</span></div>
+<div class="row" style="margin-top:8px"><div><div style="font-weight:700">여행자 보험</div><div class="mut">예약의 '보험'에서 자동으로</div></div><span class="call">전화</span></div>
+<div class="btn l" style="margin-top:10px;padding:9px;font-size:14px">＋ 연락처 추가</div></div>
+</div></div></div>
+
+<!-- 5-1 PDF 자동 -->
+<div><span class="tag">⑤ PDF에서 자동 채우기</span><p class="cap">PDF를 올리면 찾아서 제안</p><p class="cd">예약 고치기에서 PDF를 올리면 글자를 읽어 후보를 보여 줘요. [넣기]를 눌러야 들어가요. 파일은 휴대폰 안에서만 읽어요.</p>
+<div class="ph"><div class="dim"></div><div class="sheet" style="top:60px"><div class="b" style="font-size:19px;margin:6px 0 12px">예약 고치기</div>
+<div class="mut" style="margin-bottom:5px">이름</div><div class="field" style="margin-bottom:10px">인천 → 밀라노</div>
+<div class="mut" style="margin-bottom:5px">사진·바우처</div><div class="row" style="margin-bottom:12px"><div style="width:66px;height:66px;border-radius:14px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--sub);text-align:center">📄<br>대한항공 e티켓</div></div>
+<div class="card" style="background:var(--acs);box-shadow:none"><div class="b" style="color:var(--ac);margin-bottom:4px">📄 PDF에서 찾았어요</div>
+<div class="sug"><span class="k">예약번호</span><span class="v">K7XQ2P</span><span class="go">넣기</span></div>
+<div class="sug"><span class="k">날짜</span><span class="v">2027-01-24</span><span class="go">넣기</span></div>
+<div class="sug"><span class="k">시간</span><span class="v">10:30</span><span class="go">넣기</span></div>
+<div class="row" style="gap:8px;margin-top:8px"><div class="btn" style="flex:1;padding:10px;font-size:14px">모두 넣기</div><div class="btn l" style="flex:1.3;padding:10px;font-size:14px">글자에서 직접 고르기</div></div></div>
+<div class="mut" style="margin:10px 0 5px">예약번호</div><div class="field">비어 있음</div>
+</div></div></div>
+
+<!-- 5-2 PDF 수동 -->
+<div><span class="tag">⑤ + 직접 고르기</span><p class="cap">못 찾으면 손으로 골라 넣기</p><p class="cd">PDF 글자를 줄마다 보여 줘요. 한 줄(또는 그 안의 낱말)을 누르고 넣을 칸을 고르면 끝. 사진 바우처는 글자를 못 읽어 해당 없음.</p>
+<div class="ph"><div class="top" style="padding-top:44px">PDF 글자에서 고르기</div><div class="bd">
+<div class="field" style="margin-bottom:10px;color:var(--faint)">🔎 찾기 (예: PNR, Booking)</div>
+<div class="mut" style="margin:0 2px 6px">1쪽</div>
+<div class="line">KOREAN AIR · E-TICKET RECEIPT</div>
+<div class="line">Passenger: KIM/GYUNGHOON MR</div>
+<div class="line sel">Booking Reference: <b>K7XQ2P</b></div>
+<div class="line">ICN → MXP · KE927 · 24JAN27 10:30</div>
+<div class="line">Baggage: 1PC 23KG</div>
+<div class="line">Ticket No: 180-2345678901</div>
+</div>
+<div class="sheet"><div class="mut" style="margin-bottom:6px">고른 글자</div><div class="row" style="margin-bottom:10px"><span class="chip">Booking</span><span class="chip">Reference:</span><span class="chip on">K7XQ2P</span></div>
+<div class="b" style="margin-bottom:8px">어디에 넣을까요?</div>
+<div><span class="chip on" style="font-size:14px;padding:8px 13px">예약번호</span><span class="chip" style="font-size:14px;padding:8px 13px">이름</span><span class="chip" style="font-size:14px;padding:8px 13px">날짜</span><span class="chip" style="font-size:14px;padding:8px 13px">시간</span><span class="chip" style="font-size:14px;padding:8px 13px">메모에 더하기</span></div>
+<div class="btn" style="margin-top:8px">예약번호에 넣기</div></div>
+</div></div>
+
+<!-- 6 예산 -->
+<div><span class="tag">⑥ 예산과 오늘 쓴 돈</span><p class="cap">얼마 남았는지 한눈에</p><p class="cd">경비 화면 위. 예산을 한 번 정하면 쓴 비율·오늘 쓴 돈·남은 날 하루 평균을 보여 줘요. 경비마다 영수증 사진을 붙일 수 있어요.</p>
+<div class="ph"><div class="top">경비</div><div class="bd">
+<div class="card" style="background:#2b2520;color:#fff"><div class="row"><span style="opacity:.75;font-size:13px">예산 4,000,000원</span><span style="margin-left:auto;font-size:12px;opacity:.7">고치기</span></div>
+<div style="font-size:30px;font-weight:900;margin:4px 0 8px">1,250,000원 <span style="font-size:14px;opacity:.75;font-weight:600">썼어요 · 31%</span></div>
+<div class="bar" style="background:#ffffff26"><i style="width:31%;background:#f2b7a6"></i></div>
+<div class="row" style="margin-top:12px;font-size:13px"><div style="flex:1"><div style="opacity:.7">오늘 쓴 돈</div><div class="b" style="font-size:17px">186,000원</div></div><div style="flex:1"><div style="opacity:.7">남은 6일 하루 평균</div><div class="b" style="font-size:17px">458,000원</div></div></div></div>
+<div class="sec">오늘 · 1/27 (수)</div>
+<div class="card"><div class="row"><span style="font-size:22px">🍝</span><div style="flex:1"><div class="b">점심 · 트라토리아</div><div class="mut">카드 · 같이</div></div><div style="text-align:right"><div class="b">€ 48.00</div><div class="mut">68,700원</div></div><div style="width:40px;height:40px;border-radius:10px;background:#e9dfd3;display:grid;place-items:center;font-size:10px;color:var(--sub)">🧾</div></div></div>
+<div class="card"><div class="row"><span style="font-size:22px">🎟️</span><div style="flex:1"><div class="b">우피치 미술관</div><div class="mut">카드 · 같이</div></div><div style="text-align:right"><div class="b">€ 50.00</div><div class="mut">71,600원</div></div></div></div>
+</div><div class="tabs"><span>오늘</span><span>일정</span><span>지도</span><span>예약</span><span>더보기</span></div></div></div>
+
+<!-- 7 가족 링크 -->
+<div><span class="tag">⑦ 가족용 보기 전용 링크</span><p class="cap">부모님께 "지금 어디쯤"만</p><p class="cd">더보기 → 가족에게 보여 주기에서 켜고 링크를 카톡으로. 로그인 없이 이 화면만 보여요. 숙소 이름을 보일지 고를 수 있고, 끄면 링크가 바로 막혀요.</p>
+<div class="ph" style="background:#fbf6f0"><div style="padding:44px 18px 0">
+<div style="text-align:center"><img src="../../public/icon.svg" style="width:44px;height:44px;border-radius:12px"><div class="b" style="font-size:20px;margin-top:8px">경훈 ♥ 짝꿍의 신혼여행</div><div class="mut">1/24 ~ 2/2 · 밀라노 → 피렌체 → 베니스 → 파리</div></div>
+<div class="card" style="margin-top:16px;text-align:center"><div class="mut">지금</div><div style="font-size:30px;font-weight:900;color:var(--ac)">4일차 · 피렌체 🇮🇹</div><div class="mut" style="margin-top:2px">현지 시각 오후 3:20 (한국 밤 11:20)</div></div>
+<div class="card"><div class="mut" style="margin-bottom:3px">오늘 묵는 곳</div><div class="b">Hotel Brunelleschi</div><div class="mut">Piazza Santa Elisabetta 3, Firenze</div></div>
+<div class="card"><div class="mut" style="margin-bottom:3px">앞으로</div><div style="font-size:14px;line-height:1.8">1/29 (금) 피렌체 → <b>베니스</b> 기차<br>1/31 (일) 베니스 → <b>파리</b> 비행기<br>2/2 (화) 파리 → <b>인천</b> 도착 예정</div></div>
+<div class="mut" style="text-align:center;font-size:12px;margin-top:6px">보기 전용 · 일정·예약번호·경비는 보이지 않아요</div>
+</div></div></div>
+
+<!-- 9 앨범·일기 -->
+<div><span class="tag">⑨ 여행 후 앨범·하루 한 줄</span><p class="cap">날마다 사진 몇 장과 한 줄</p><p class="cd">여행 중·후 오늘 화면/일정에서 [오늘 한 줄]을 적고 사진을 고르면, 날짜별 앨범이 돼요. 둘이 각자 한 줄씩.</p>
+<div class="ph"><div class="top">우리 여행 앨범</div><div class="bd">
+<div class="card"><div class="row"><span class="b">4일차 · 1/27 (수) · 피렌체</span><span class="mut" style="margin-left:auto">☀️ 12°</span></div>
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:5px;margin:10px 0"><div style="height:150px;border-radius:12px;background:linear-gradient(135deg,#d9a98d,#8c5a46)"></div><div style="display:grid;gap:5px"><div style="border-radius:12px;background:linear-gradient(135deg,#b7c4d6,#5f7896)"></div><div style="border-radius:12px;background:linear-gradient(135deg,#e7d3a6,#b08a4a)"></div></div></div>
+<div style="font-size:14px;line-height:1.6"><b>경훈</b> 두오모 계단 463개… 그래도 노을은 최고였다<br><b>짝꿍</b> 티본스테이크 또 먹고 싶어 🥩</div></div>
+<div class="card"><div class="row"><span class="b">3일차 · 1/26 (화) · 밀라노</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0"><div style="height:80px;border-radius:10px;background:linear-gradient(135deg,#c7b9a6,#7d6b58)"></div><div style="border-radius:10px;background:linear-gradient(135deg,#a8b8a0,#5d7356)"></div><div style="border-radius:10px;background:linear-gradient(135deg,#d6b3b3,#946060)"></div></div>
+<div style="font-size:14px"><b>경훈</b> 최후의 만찬 15분… 짧아서 더 기억에 남음</div></div>
+</div></div></div>
+
+</div>
+<div class="note"><b>⑧ 첫 실행 빠르게</b> — 화면이 바뀌는 건 없어요. 글꼴 파일(약 2MB)을 앱에서 쓰는 글자만 담은 작은 파일로 바꿔, 처음 열 때·업데이트 뒤에 더 빨리 떠요.<br>
+<b>함께 바뀌는 곳</b> — ①은 알림 설정 화면에 칸이 하나 늘어요. ②③은 오늘 화면, ④⑦은 더보기, ⑤는 예약 고치기, ⑥은 경비, ⑨는 새 "앨범" 화면(더보기)에 들어가요. 안드로이드 앱 업데이트는 필요 없어요(웹만 바뀜).</div>
