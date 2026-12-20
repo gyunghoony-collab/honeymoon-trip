@@ -80,3 +80,25 @@ test('시간대별 지금 시각', () => {
   assert.deepEqual(localNow('Europe/Rome', at), { date: '2027-01-24', min: 90 })
   assert.deepEqual(localNow('잘못된/시간대', at), { date: '2027-01-24', min: 9 * 60 + 30 })
 })
+
+test('예약 알림: 2시간 전 + 예약번호 + 바우처, 체크아웃 아침 9시', () => {
+  const b2: TripBundle = {
+    ...bundle,
+    bookings: [
+      { id: 'f1', type: 'flight', title: '인천 → 밀라노', date: '2027-01-24', time: '10:30', code: 'ABC123', files: ['x'] },
+      { id: 'h1', type: 'hotel', title: 'NYX Hotel Milan', date: '2027-01-24', endDate: '2027-01-27', endTime: '11:00' },
+      { id: 'h2', type: 'hotel', title: 'Hotel Brunelleschi', date: '2027-01-27', endDate: '2027-01-29' },
+    ],
+  }
+  const r = dueReminders([b2], 'a', DEFAULT_SETTINGS, { date: '2027-01-24', min: 8 * 60 + 30 })
+  const f = r.find((x) => x.key.startsWith('booking'))!
+  assert.equal(f.title, '✈️ 2시간 뒤 출발 · 인천 → 밀라노')
+  assert.match(f.body, /10:30 출발 · 예약번호 ABC123/)
+  assert.match(f.body, /바우처·PDF 있음/)
+  assert.equal(f.url, '/?tab=bookings&booking=f1')
+  const c = dueReminders([b2], 'a', DEFAULT_SETTINGS, { date: '2027-01-27', min: 9 * 60 }).find((x) => x.key.startsWith('checkout'))!
+  assert.equal(c.title, '🏨 오늘 체크아웃 · NYX Hotel Milan')
+  assert.match(c.body, /체크아웃 11:00\n오늘 밤은 Hotel Brunelleschi/)
+  const off = dueReminders([b2], 'a', { ...DEFAULT_SETTINGS, booking: 0, checkout: false }, { date: '2027-01-24', min: 8 * 60 + 30 })
+  assert.ok(!off.some((x) => x.key.startsWith('booking') || x.key.startsWith('checkout')))
+})

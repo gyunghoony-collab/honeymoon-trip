@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
-  Bell, ChevronRight, LayoutGrid, ClipboardCheck, Copy, Download, Map as MapIcon, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet,
+  Bell, BookHeart, ChevronRight, HeartHandshake, LayoutGrid, Siren, ClipboardCheck, Copy, Download, Map as MapIcon, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet,
 } from 'lucide-react'
 import type { MeInfo } from '../App'
 import { api } from '../lib/api'
@@ -25,6 +25,9 @@ import { OfflineMapsPage } from './OfflineMaps'
 import { takeParam } from '../lib/deeplink'
 import { compareVersions } from '../lib/version'
 import { NotifyPage } from './Notify'
+import { EmergencyPage } from './Emergency'
+import { FamilyPage } from './Family'
+import { AlbumPage } from './Album'
 import { setMorePage, useMorePage } from '../lib/morePage'
 
 
@@ -75,6 +78,9 @@ export function MoreScreen({ info }: { info: MeInfo }) {
 
         <SectionTitle>여행</SectionTitle>
         <List>
+          <Row icon={BookHeart} title="우리 여행 앨범" sub="날마다 사진 몇 장과 한 줄" onClick={() => setPage('album')} />
+          <Row icon={Siren} title="비상 정보" sub="긴급 112 · 영사콜센터 · 대사관 · 카드 분실신고" onClick={() => setPage('emergency')} />
+          <Row icon={HeartHandshake} title="가족에게 보여 주기" sub="부모님께 보낼 보기 전용 일정 링크" onClick={() => setPage('family')} />
           <Row icon={Bell} title="알림" sub="여행 시작·출발 전·일정 전에 휴대폰으로 알려 줘요" onClick={() => setPage('notify')} />
           <Row icon={Settings} title="여행 설정"sub={`${trip.data.name} · ${shortDate(trip.data.start)}~${shortDate(trip.data.end)}`} onClick={() => setSheet('trip')} />
           <Row icon={MapIcon} title="도시별 지도 미리 받기" sub="인터넷 없이도 지도가 보이게" onClick={() => setPage('maps')} />
@@ -133,6 +139,9 @@ export function MoreScreen({ info }: { info: MeInfo }) {
       {page === 'check' && <ChecklistPage onClose={() => setPage(null)} />}
       {page === 'maps' && <OfflineMapsPage onClose={() => setPage(null)} />}
       {page === 'notify' && <NotifyPage onClose={() => setPage(null)} />}
+      {page === 'emergency' && <EmergencyPage onClose={() => setPage(null)} />}
+      {page === 'family' && <FamilyPage onClose={() => setPage(null)} />}
+      {page === 'album' && <AlbumPage onClose={() => setPage(null)} />}
 
       <TripSheet open={sheet === 'trip'} trip={trip} onClose={() => setSheet(null)} />
       <TripPicker open={sheet === 'trips'} onClose={() => setSheet(null)} currentId={trip.id} />

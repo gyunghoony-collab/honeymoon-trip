@@ -47,6 +47,8 @@ export function cleanSettings(input: Partial<NotifySettings> | undefined): Notif
     depart: ([0, 15, 30] as const).includes(s.depart) ? s.depart : 30,
     plan: ([0, 15, 30] as const).includes(s.plan) ? s.plan : 15,
     prep: (['off', '1h', '2h', 'eve'] as const).includes(s.prep) ? s.prep : 'eve',
+    booking: ([0, 60, 120] as const).includes(s.booking) ? s.booking : 120,
+    checkout: typeof s.checkout === 'boolean' ? s.checkout : true,
   }
 }
 const okTz = (tz: string) => {

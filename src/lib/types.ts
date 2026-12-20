@@ -83,6 +83,9 @@ export type Expense = {
 
 export type Note = { title: string; body: string; pinned?: boolean; kind?: 'note' | 'contact' }
 
+/** 하루 한 줄 + 사진 (사람마다 하루 하나, id = d-여행-날짜-사람) */
+export type Diary = { date: string; member: MemberId; text: string; photos?: string[] }
+
 export type KindMap = {
   trip: Trip
   plan: Plan
@@ -91,6 +94,7 @@ export type KindMap = {
   outfit: Outfit
   expense: Expense
   note: Note
+  diary: Diary
 }
 export type Kind = keyof KindMap
 

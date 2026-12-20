@@ -7,8 +7,10 @@ export type NotifySettings = {
   depart: 0 | 15 | 30
   plan: 0 | 15 | 30
   prep: 'off' | '1h' | '2h' | 'eve'
+  booking: 0 | 60 | 120
+  checkout: boolean
 }
-export const DEFAULT_SETTINGS: NotifySettings = { dday: [7, 3, 1, 0], ddayHour: 9, depart: 30, plan: 15, prep: 'eve' }
+export const DEFAULT_SETTINGS: NotifySettings = { dday: [7, 3, 1, 0], ddayHour: 9, depart: 30, plan: 15, prep: 'eve', booking: 120, checkout: true }
 export const DDAY_CHOICES = [14, 7, 5, 3, 1, 0]
 
 const LOCAL = 'hm-notify-settings'

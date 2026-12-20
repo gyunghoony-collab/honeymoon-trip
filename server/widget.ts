@@ -52,7 +52,7 @@ export function zonedEpoch(date: string, min: number, tz: string) {
   return guess - (shown - guess)
 }
 
-function cityOf(b: TripBundle, date: string) {
+export function cityOf(b: TripBundle, date: string) {
   const t = b.trip
   if (t.dayCities?.[date]) return t.dayCities[date]
   let last = ''
@@ -60,7 +60,7 @@ function cityOf(b: TripBundle, date: string) {
   return last || t.cities?.[0] || ''
 }
 
-function pickTrip(bundles: TripBundle[], today: string) {
+export function pickTrip(bundles: TripBundle[], today: string) {
   const valid = bundles.filter((b) => b.trip.start && b.trip.end)
   const during = valid.find((b) => b.trip.start <= today && today <= b.trip.end)
   if (during) return { b: during, phase: 'during' as const }

@@ -2,11 +2,8 @@
 // 쪽마다 화면 폭에 맞춰 그리고, [－][＋]로 확대해요 (확대하면 옆으로 밀어서 봄).
 import { useEffect, useRef, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
-import * as pdfjs from 'pdfjs-dist'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-
-pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
+import { PDF_OPTS, loadPdfjs } from '../lib/pdfjs'
 
 const ZOOMS = [1, 1.5, 2, 3]
 
@@ -22,15 +19,15 @@ export default function PdfView({ url }: { url: string }) {
     let loaded: PDFDocumentProxy | null = null
     setDoc(null)
     setError(false)
-    const task = pdfjs.getDocument({
-      url,
-      // 한글·일본어 등 글꼴이 PDF 안에 없을 때 쓰는 자료 (빌드 때 dist/pdfjs 로 복사됨)
-      cMapUrl: '/pdfjs/cmaps/',
-      cMapPacked: true,
-      standardFontDataUrl: '/pdfjs/standard_fonts/',
-      withCredentials: true,
-    })
-    task.promise.then(
+    let task: { promise: Promise<PDFDocumentProxy>; destroy: () => Promise<void> } | null = null
+    // 한글·일본어 등 글꼴이 PDF 안에 없을 때 쓰는 자료(PDF_OPTS)는 빌드 때 dist/pdfjs 로 복사됨
+    loadPdfjs()
+      .then((pdfjs) => {
+        if (cancelled) throw new Error('cancelled')
+        task = pdfjs.getDocument({ url, ...PDF_OPTS, withCredentials: true })
+        return task.promise
+      })
+      .then(
       (d) => {
         loaded = d
         if (cancelled) void d.destroy()
@@ -40,7 +37,7 @@ export default function PdfView({ url }: { url: string }) {
     )
     return () => {
       cancelled = true
-      void task.destroy()
+      void task?.destroy()
       void loaded?.destroy()
     }
   }, [url])

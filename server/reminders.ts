@@ -13,15 +13,19 @@ export type NotifySettings = {
   plan: 0 | 15 | 30
   /** 챙길 것이 남은 일정 미리 알림 */
   prep: 'off' | '1h' | '2h' | 'eve'
+  /** 예약(비행기·기차·버스·투어 등) 몇 분 전 (0 = 끔) */
+  booking: 0 | 60 | 120
+  /** 숙소 체크아웃 날 아침 9시 알림 */
+  checkout: boolean
 }
-export const DEFAULT_SETTINGS: NotifySettings = { dday: [7, 3, 1, 0], ddayHour: 9, depart: 30, plan: 15, prep: 'eve' }
+export const DEFAULT_SETTINGS: NotifySettings = { dday: [7, 3, 1, 0], ddayHour: 9, depart: 30, plan: 15, prep: 'eve', booking: 120, checkout: true }
 export const DDAY_CHOICES = [14, 7, 5, 3, 1, 0]
 
 type Place = { name?: string }
 export type Prep = { id: string; text: string; done?: boolean }
 export type TripData = { name: string; start: string; end: string; cities?: string[]; dayCities?: Record<string, string>; currency?: string }
 export type PlanData = { date: string; time: string; slot?: string; title: string; category?: string; place?: Place | null; done?: boolean; prep?: Prep[] }
-export type BookingData = { type: string; title: string; date: string; endDate?: string; time?: string; code?: string; files?: string[] }
+export type BookingData = { type: string; title: string; date: string; endDate?: string; time?: string; endTime?: string; code?: string; files?: string[]; place?: (Place & { address?: string }) | null }
 export type PackData = { name: string; owner: MemberId | 'both'; done: boolean; must?: boolean }
 export type TripBundle = { id: string; trip: TripData; plans: PlanData[]; bookings: Array<BookingData & { id?: string }>; packs: PackData[] }
 
@@ -189,6 +193,35 @@ export function dueReminders(bundles: TripBundle[], member: MemberId, s: NotifyS
             url: `/?tab=plans&date=${tomorrow}`,
             tag: `eve-${tomorrow}`,
           })
+      }
+    }
+
+    // ⑤ 예약 시간 알림 (비행기·기차·버스·투어·입장권·식당·렌터카)
+    const TIMED: Record<string, string> = { flight: '✈️', train: '🚄', bus: '🚌', tour: '🎫', ticket: '🎟️', restaurant: '🍽️', car: '🚗' }
+    const WORD: Record<string, string> = { flight: '출발', train: '기차', bus: '버스', tour: '투어', ticket: '입장', restaurant: '식당 예약', car: '렌터카 픽업' }
+    if (s.booking) {
+      for (const bk of b.bookings) {
+        if (!TIMED[bk.type] || !bk.date || !bk.time || !due(bk.date, toMin(bk.time) - s.booking)) continue
+        const lines = [[`${bk.time} ${WORD[bk.type]}`, bk.code?.trim() ? `예약번호 ${bk.code.trim()}` : ''].filter(Boolean).join(' · ')]
+        if (bk.files?.length) lines.push('📎 바우처·PDF 있음 — 누르면 바로 열려요')
+        out.push({
+          key: `booking|${b.id}|${bk.id ?? bk.title}|${bk.date}|${bk.time}`,
+          title: `${TIMED[bk.type]} ${s.booking / 60}시간 뒤 ${WORD[bk.type]} · ${bk.title}`,
+          body: lines.join('\n'),
+          url: `/?tab=bookings&booking=${bk.id ?? ''}`,
+          tag: `booking-${bk.id ?? bk.title}`,
+        })
+      }
+    }
+    // ⑥ 체크아웃 날 아침 9시
+    if (s.checkout) {
+      for (const bk of b.bookings) {
+        if (bk.type !== 'hotel' || !bk.endDate || !due(bk.endDate, 9 * 60)) continue
+        const next = b.bookings.find((x) => x !== bk && x.type === 'hotel' && x.date === bk.endDate)
+        const lines = [bk.endTime ? `체크아웃 ${bk.endTime}` : '체크아웃 시간을 확인하세요']
+        if (next) lines.push(`오늘 밤은 ${next.title}`)
+        else if (bk.endDate < t.end) lines.push('⚠️ 오늘 밤 숙소 예약이 아직 없어요')
+        out.push({ key: `checkout|${b.id}|${bk.id ?? bk.title}|${bk.endDate}`, title: `🏨 오늘 체크아웃 · ${bk.title}`, body: lines.join('\n'), url: `/?tab=bookings&booking=${bk.id ?? ''}`, tag: `checkout-${bk.endDate}` })
       }
     }
   }

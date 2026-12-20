@@ -21,6 +21,7 @@ import { importLegacy } from './legacy.ts'
 import { apkFile, latestRelease, readApk } from './appRelease.ts'
 import { getSub, loadBundles, publicKey, removeSub, saveSub, sendTest, startNotifySchedule } from './notify.ts'
 import { createWidgetToken, widgetData, widgetMember } from './widget.ts'
+import { familyHtml, familyOk, familySettings, updateFamily } from './family.ts'
 
 const PROD = process.env.NODE_ENV === 'production'
 const DIST = join(process.cwd(), 'dist')
@@ -390,6 +391,8 @@ const settingsSchema = z
     depart: z.union([z.literal(0), z.literal(15), z.literal(30)]),
     plan: z.union([z.literal(0), z.literal(15), z.literal(30)]),
     prep: z.enum(['off', '1h', '2h', 'eve']),
+    booking: z.union([z.literal(0), z.literal(60), z.literal(120)]),
+    checkout: z.boolean(),
   })
   .partial()
 app.get('/api/notify/key', (c) => c.json({ key: publicKey() }))
@@ -429,7 +432,23 @@ app.get('/api/widget', (c) => {
   return c.json(widgetData(loadBundles(), member, tz))
 })
 
+// ── 가족용 보기 전용 링크 ───────────────────────────────────
+app.get('/api/family', (c) => c.json(familySettings()))
+app.post('/api/family', async (c) => {
+  const body = z.object({ enabled: z.boolean().optional(), showHotel: z.boolean().optional(), renew: z.boolean().optional() }).safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: 'bad request' }, 400)
+  return c.json(updateFamily(body.data))
+})
+
 app.all('/api/*', (c) => c.json({ error: 'not found' }, 404))
+
+// 가족이 보는 화면 (로그인 없음, 열쇠가 맞고 켜져 있을 때만)
+app.get('/family/:token', (c) => {
+  c.header('cache-control', 'no-store')
+  c.header('x-robots-tag', 'noindex')
+  if (!familyOk(c.req.param('token'))) return c.html('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><p style="font-family:sans-serif;padding:40px;text-align:center;color:#6c6359">이 링크는 지금 볼 수 없어요.</p>', 404)
+  return c.html(familyHtml(loadBundles(), members().map((m) => m.name), familySettings().showHotel))
+})
 
 // ── 안드로이드 앱(TWA) ─────────────────────────────────────
 // "이 웹앱과 안드로이드 앱(app.honeymoon.trip)은 같은 주인" 확인 파일 → 앱에서 주소창이 숨겨집니다.

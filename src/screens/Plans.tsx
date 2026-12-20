@@ -1,7 +1,7 @@
 // 일정: 날짜를 고르고, 그날 할 일을 시간(또는 오전·오후·저녁) 순서로 봅니다.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Backpack, CalendarDays, Check, GripVertical, Heart, MapPin, Navigation, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Backpack, CalendarDays, Check, GripVertical, Maximize2, Heart, MapPin, Navigation, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { newId, patchItem, removeItem, restoreItem, saveItem, useItems } from '../lib/db'
 import { SLOT_LABEL, longDate, prettyTime, shortDate, sortMinutes } from '../lib/dates'
 import { BOOKING_TYPES, DAY_COLORS, PLAN_CATS, cityColor, directionsUrl } from '../lib/labels'
@@ -15,6 +15,7 @@ import { Header } from '../components/Header'
 import { PlacePicker } from '../components/PlacePicker'
 import { Btn, CatDot, Chips, Empty, Fab, Field, Segmented, Sheet, FormActions, cx, useLast } from '../components/ui'
 import { BookingDetailSheet } from './Bookings'
+import { ShowCard } from '../components/ShowCard'
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -82,6 +83,7 @@ export function PlansScreen({ focus }: { focus?: string }) {
   const [edit, setEdit] = useState<PlanEdit | null>(null)
   const [cityDay, setCityDay] = useState<string | null>(null)
   const [booking, setBooking] = useState<Item<'booking'> | null>(null)
+  const [showPlace, setShowPlace] = useState<Place | null>(null)
   const wide = useWide()
   const [hover, setHover] = useState<string | null>(null)
   const addNew = () =>
@@ -253,6 +255,7 @@ export function PlansScreen({ focus }: { focus?: string }) {
                     last={i === list.length - 1}
                     onClick={() => setEdit({ id: p.id, data: p.data })}
                     onHover={wide ? (on) => setHover(on ? p.id : null) : undefined}
+                    onShow={() => setShowPlace(p.data.place ?? null)}
                   />
                 ))}
               </ol>
@@ -282,11 +285,12 @@ export function PlansScreen({ focus }: { focus?: string }) {
       <PlanSheet edit={edit} onClose={() => setEdit(null)} />
       <DayCitySheet date={cityDay} onClose={() => setCityDay(null)} />
       <BookingDetailSheet item={booking} onClose={() => setBooking(null)} />
+      <ShowCard place={showPlace} city={cityOf(sel)} label="일정 장소" onClose={() => setShowPlace(null)} />
     </div>
   )
 }
 
-function PlanRow({ item, last, onClick, onHover }: { item: Item<'plan'>; last: boolean; onClick: () => void; onHover?: (on: boolean) => void }) {
+function PlanRow({ item, last, onClick, onHover, onShow }: { item: Item<'plan'>; last: boolean; onClick: () => void; onHover?: (on: boolean) => void; onShow?: () => void }) {
   const p = item.data
   const cat = PLAN_CATS[p.category] ?? PLAN_CATS.etc
   const when = whenLabel(p)
@@ -363,6 +367,17 @@ function PlanRow({ item, last, onClick, onHover }: { item: Item<'plan'>; last: b
           >
             <Navigation className="size-4" /> 길찾기
           </a>
+        )}
+        {p.place?.name && onShow && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              onShow()
+            }}
+            className="press mt-2.5 ml-1.5 inline-flex h-9 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[14px] font-semibold text-accent"
+          >
+            <Maximize2 className="size-4" /> 보여 주기
+          </button>
         )}
       </div>
     </li>

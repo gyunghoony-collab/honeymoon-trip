@@ -54,7 +54,7 @@ export default defineConfig({
         // 알림 받기·누르기 처리 (public/push-sw.js)
         importScripts: ['/push-sw.js'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//, /\.apk$/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/family\//, /^\/\.well-known\//, /\.apk$/],
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}'],
         globIgnores: ['pdfjs/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,

@@ -1,6 +1,6 @@
 // 오늘: 여행 전엔 D-day와 준비 현황, 여행 중엔 지금·다음 일정과 오늘 필요한 것만 모아서
 import { useMemo, useState } from 'react'
-import { ArrowRight, BedDouble, CalendarDays, ChevronDown, ChevronRight, FileWarning, Luggage, TrainFront, Utensils, MapPin, Navigation, Plane, Shirt, TriangleAlert } from 'lucide-react'
+import { ArrowRight, BedDouble, CalendarDays, ChevronDown, ChevronRight, FileWarning, BookHeart, Luggage, Maximize2, TrainFront, Utensils, MapPin, Navigation, Plane, Shirt, TriangleAlert } from 'lucide-react'
 import type { Tab } from '../App'
 import { useItems, useTrips } from '../lib/db'
 import { addDays, diffDays, longDate, nowMinutes, shortDate, sortMinutes } from '../lib/dates'
@@ -11,6 +11,10 @@ import type { Item } from '../lib/types'
 import { Header } from '../components/Header'
 import { Card, CatDot, Progress, SectionTitle, cx } from '../components/ui'
 import { OnsiteCard } from '../components/Onsite'
+import { FxCalc } from '../components/FxCalc'
+import { DiarySheet } from './Album'
+import { setMorePage } from '../lib/morePage'
+import { ShowCard } from '../components/ShowCard'
 import { BookingCard, BookingDetailSheet, missingNights } from './Bookings'
 import { PlanSheet, sortPlans, whenLabel, type PlanEdit } from './Plans'
 import { TripPicker } from './TripPicker'
@@ -63,7 +67,7 @@ export function TodayScreen({ go }: { go: (t: Tab, date?: string) => void }) {
             onBooking={setBooking}
           />
         )}
-        {phase === 'after' && <After plans={plans} expenses={expenses} />}
+        {phase === 'after' && <After plans={plans} expenses={expenses} go={go} />}
       </div>
       <PlanSheet edit={edit} onClose={() => setEdit(null)} />
       <BookingDetailSheet item={booking} onClose={() => setBooking(null)} />
@@ -195,6 +199,7 @@ function Before({
           <ChevronRight className="size-5 text-faint" />
         </button>
       </Card>
+      {t.currency !== 'KRW' && <FxCalc currency={t.currency} onExpense={() => go('more')} className="mt-3" />}
       </div>
 
       <div>
@@ -273,8 +278,10 @@ function During({
   onPlan: (p: Item<'plan'>) => void
   onBooking: (b: Item<'booking'>) => void
 }) {
-  const { today, cityOf, members, days, dayNo } = useTrip()
+  const { today, cityOf, members, days, dayNo, trip } = useTrip()
   const city = cityOf(today)
+  const [show, setShow] = useState(false)
+  const [diary, setDiary] = useState(false)
   const list = sortPlans((plans ?? []).filter((p) => p.data.date === today))
   const now = nowMinutes()
   const timed = list.filter((p) => p.data.time || p.data.slot)
@@ -328,12 +335,35 @@ function During({
         </div>
       )}
 
+      {trip.data.currency !== 'KRW' && <FxCalc currency={trip.data.currency} onExpense={() => go('more')} className="mt-3" />}
+
       <OnsiteCard bookings={bookings} today={today} only="today" className="mt-3" />
+
+      <button onClick={() => setDiary(true)} className="press mt-3 flex w-full items-center gap-3 rounded-[22px] bg-card p-4 text-left shadow-card">
+        <BookHeart className="size-6 shrink-0 text-accent" />
+        <span className="flex-1">
+          <b className="block">오늘 한 줄 남기기</b>
+          <span className="text-[13px] text-sub">사진 몇 장과 한 줄 → 날짜별 앨범</span>
+        </span>
+        <ChevronRight className="size-5 text-faint" />
+      </button>
+      <DiarySheet date={diary ? today : null} onClose={() => setDiary(false)} />
 
       {stay && (
         <>
-          <SectionTitle>오늘 묵는 곳</SectionTitle>
+          <SectionTitle
+            right={
+              stay.data.place && (
+                <button onClick={() => setShow(true)} className="press flex h-8 items-center gap-1 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent">
+                  <Maximize2 className="size-3.5" /> 보여 주기
+                </button>
+              )
+            }
+          >
+            오늘 묵는 곳
+          </SectionTitle>
           <BookingCard item={stay} onClick={() => onBooking(stay)} />
+          <ShowCard place={show ? (stay.data.place ?? null) : null} city={city} label="오늘 묵는 곳" onClose={() => setShow(false)} />
         </>
       )}
 
@@ -432,7 +462,7 @@ function NowCard({ label, item, onClick, highlight }: { label: string; item: Ite
 }
 
 // ── 여행 후 ──────────────────────────────────────────────
-function After({ plans, expenses }: { plans?: Item<'plan'>[]; expenses?: Item<'expense'>[] }) {
+function After({ plans, expenses, go }: { plans?: Item<'plan'>[]; expenses?: Item<'expense'>[]; go: (t: Tab, date?: string) => void }) {
   const { trip, days } = useTrip()
   const fx = useFx(trip.data.currency)
   const total = (expenses ?? []).reduce((s, e) => s + (e.data.krw ?? toKrw(e.data.amount, e.data.currency, fx) ?? 0), 0)
@@ -445,6 +475,9 @@ function After({ plans, expenses }: { plans?: Item<'plan'>[]; expenses?: Item<'e
         {days.length}일 동안 {trip.data.cities.length}개 도시, 일정 {plans?.length ?? 0}개{done ? ` (다녀옴 ${done})` : ''}
       </p>
       {total > 0 && <p className="mt-1 text-sub">쓴 돈 약 {money(total, 'KRW')}</p>}
+      <button onClick={() => { setMorePage('album'); go('more') }} className="press mt-5 inline-flex h-12 items-center gap-2 rounded-2xl bg-accent px-5 font-semibold text-accent-ink">
+        <BookHeart className="size-5" /> 우리 여행 앨범 보기
+      </button>
     </div>
   )
 }

@@ -159,6 +159,18 @@ export function NotifyPage({ onClose }: { onClose: () => void }) {
           <Segmented<string> value={String(s.plan)} onChange={(v) => update({ plan: Number(v) as 0 | 15 | 30 })} options={[{ value: '0', label: '끔' }, { value: '15', label: '15분 전' }, { value: '30', label: '30분 전' }]} />
         </Card>
 
+        <SectionTitle>예약 알림</SectionTitle>
+        <Card className="mb-2">
+          <p className="mb-2 text-[14px] text-sub">비행기·기차·버스·투어처럼 시간이 적힌 예약을 예약번호와 함께 알려 줘요.</p>
+          <Segmented<string> value={String(s.booking)} onChange={(v) => update({ booking: Number(v) as 0 | 60 | 120 })} options={[{ value: '0', label: '끔' }, { value: '60', label: '1시간 전' }, { value: '120', label: '2시간 전' }]} />
+          <label className="mt-3 flex items-center gap-3 text-[15px]">
+            <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={s.checkout} onChange={(e) => update({ checkout: e.target.checked })} />
+            <span>
+              숙소 체크아웃 날 아침 9시 <span className="text-[13px] text-sub">(오늘 밤 숙소도 함께)</span>
+            </span>
+          </label>
+        </Card>
+
         <SectionTitle>챙길 것이 있는 일정 미리</SectionTitle>
         <Card className="mb-6">
           <p className="mb-2 text-[14px] text-sub">일정에 적은 "챙길 것" 중 체크 안 한 게 있을 때만 알려 줘요.</p>

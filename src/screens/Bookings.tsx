@@ -1,7 +1,7 @@
 // 예약: 숙소·교통·입장권을 날짜순으로. 예약번호 복사, 바우처 사진 크게 보기(오프라인 보관)
 import { useMemo, useState, useEffect } from 'react'
 import { toast } from 'sonner'
-import { Copy, MapPin, Navigation, Pencil, Plus, Ticket, Trash2, TriangleAlert, Wallet } from 'lucide-react'
+import { Copy, MapPin, Maximize2, Navigation, Pencil, Plus, Ticket, Trash2, TriangleAlert, Wallet } from 'lucide-react'
 import { patchItem, removeItem, restoreItem, saveItem, useItems } from '../lib/db'
 import { addDays, nightsBetween, prettyTime, shortDate } from '../lib/dates'
 import { BOOKING_TYPES, CURRENCIES, directionsUrl, mapsUrl, money } from '../lib/labels'
@@ -12,6 +12,8 @@ import { Header } from '../components/Header'
 import { PlacePicker } from '../components/PlacePicker'
 import { OnsiteCard } from '../components/Onsite'
 import { PhotoEditor, PhotoViewer, Thumb } from '../components/Photos'
+import { ShowCard } from '../components/ShowCard'
+import { PdfFill } from '../components/PdfFill'
 import { Btn, Card, CatDot, Chips, Empty, Fab, Field, SectionTitle, Sheet, FormActions, useLast } from '../components/ui'
 
 /** 숙소 예약이 없는 밤 */
@@ -159,6 +161,7 @@ export function BookingDetailSheet({ item, onClose, onEdit }: { item: Item<'book
   const shown = useLast(item)
   const [view, setView] = useState<number | null>(null)
   const [localEdit, setLocalEdit] = useState<BookingEdit | null>(null)
+  const [show, setShow] = useState(false)
   // 최신 내용으로 보여 주기 (고친 뒤 바로 반영)
   const all = useItems('booking', shown?.tripId)
   const cur = all?.find((x) => x.id === shown?.id) ?? shown
@@ -174,7 +177,7 @@ export function BookingDetailSheet({ item, onClose, onEdit }: { item: Item<'book
   return (
     <>
       {/* 사진·PDF를 크게 보는 동안엔 상세 창을 잠깐 내림 (창이 뷰어의 터치를 막지 않게) */}
-      <Sheet open={!!item && view == null} onClose={onClose} title={b?.title}>
+      <Sheet open={!!item && view == null && !show} onClose={onClose} title={b?.title}>
         {b && t && (
           <div>
             <div className="mb-4 flex items-center gap-3">
@@ -213,10 +216,15 @@ export function BookingDetailSheet({ item, onClose, onEdit }: { item: Item<'book
                   <span className="block truncate font-semibold">{b.place.name}</span>
                   {b.place.address && <span className="block truncate text-[13px] text-sub">{b.place.address}</span>}
                 </a>
-                <a href={directionsUrl(b.place)} target="_blank" rel="noreferrer" className="press inline-flex h-9 items-center gap-1 rounded-full bg-sky-soft px-3 text-[14px] font-semibold text-sky">
+                <a href={directionsUrl(b.place)} target="_blank" rel="noreferrer" className="press inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-sky-soft px-3 text-[14px] font-semibold text-sky">
                   <Navigation className="size-4" /> 길찾기
                 </a>
               </div>
+            )}
+            {b.place && (
+              <button onClick={() => setShow(true)} className="press mb-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-accent-soft text-[15px] font-semibold text-accent">
+                <Maximize2 className="size-4" /> 택시·길 물을 때 보여 주기
+              </button>
             )}
             {b.memo && <p className="mb-4 rounded-2xl bg-card2 p-4 text-[15px] leading-relaxed whitespace-pre-line">{b.memo}</p>}
             {!!b.files?.length && (
@@ -232,6 +240,7 @@ export function BookingDetailSheet({ item, onClose, onEdit }: { item: Item<'book
           </div>
         )}
       </Sheet>
+      <ShowCard place={show && b?.place ? b.place : null} label={b?.type === 'hotel' ? '숙소' : undefined} onClose={() => setShow(false)} />
       <PhotoViewer
         ids={b?.files ?? []}
         index={view}
@@ -334,6 +343,7 @@ function BookingForm({ edit, onClose }: { edit: BookingEdit; onClose: () => void
         </button>
       </Field>
       <PhotoEditor value={f.files ?? []} onChange={(files) => set({ files })} names={f.fileNames} onNames={(fileNames) => set({ fileNames })} />
+      <PdfFill files={f.files ?? []} value={f} range={{ start: trip.data.start, end: trip.data.end }} onApply={set} />
       <Field label="현장에서 낼 돈" hint="예: 도시세 20유로 현장 결제">
         <input className="field" value={f.payAtPlace ?? ''} onChange={(e) => set({ payAtPlace: e.target.value })} />
       </Field>

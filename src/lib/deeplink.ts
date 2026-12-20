@@ -7,3 +7,8 @@ export function takeParam(name: string): string | null {
   params.delete(name)
   return v
 }
+
+/** 앱 안에서 다른 화면에 값 넘기기 (예: 환율 계산기 → 경비 입력 칸에 금액) */
+export function putParam(name: string, value: string) {
+  params.set(name, value)
+}

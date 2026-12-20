@@ -18,9 +18,14 @@ export function ExpensesPage({ onClose }: { onClose: () => void }) {
   const cur = trip.data.currency
   const fx = useFx(cur)
   const expenses = useItems('expense', tripId)
-  const blank = (): Edit => ({ data: { date: phase === 'during' ? today : trip.data.start, title: '', amount: 0, currency: cur, category: 'food', paidBy: 'together', method: 'card' } })
+  const blank = (amount = 0): Edit => ({ data: { date: phase === 'during' ? today : trip.data.start, title: '', amount, currency: cur, category: 'food', paidBy: 'together', method: 'card' } })
   // 아이콘 길게 누르기 → "경비 적기"로 열었을 때 입력 칸 바로 열기
-  const [edit, setEdit] = useState<Edit | null>(() => (takeParam('new') ? blank() : null))
+  // 환율 계산기의 [경비로 적기]면 금액까지 채워서
+  const [edit, setEdit] = useState<Edit | null>(() => {
+    if (!takeParam('new')) return null
+    const a = Number(takeParam('amount'))
+    return blank(Number.isFinite(a) && a > 0 ? a : 0)
+  })
 
   const krwOf = (e: Expense) => e.krw ?? toKrw(e.amount, e.currency, fx) ?? 0
   const { total, byWho, byDate, localTotal } = useMemo(() => {
