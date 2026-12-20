@@ -2,11 +2,22 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { cpSync } from 'node:fs'
+
+// PDF 뷰어(pdf.js)가 한글 등 글꼴 정보를 읽는 파일들을 dist/pdfjs 로 복사
+const pdfjsAssets = () => ({
+  name: 'copy-pdfjs-assets',
+  apply: 'build' as const,
+  writeBundle() {
+    for (const dir of ['cmaps', 'standard_fonts']) cpSync(`node_modules/pdfjs-dist/${dir}`, `dist/pdfjs/${dir}`, { recursive: true })
+  },
+})
 
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    pdfjsAssets(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
@@ -44,10 +55,17 @@ export default defineConfig({
         importScripts: ['/push-sw.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//, /\.apk$/],
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}'],
+        globIgnores: ['pdfjs/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         runtimeCaching: [
+          {
+            // PDF 뷰어의 글꼴 정보: 한 번 쓰면 인터넷 없이도
+            urlPattern: /\/pdfjs\/(cmaps|standard_fonts)\//,
+            handler: 'CacheFirst',
+            options: { cacheName: 'pdfjs-assets', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 200 } },
+          },
           {
             // 한 번 본 지도 조각은 오프라인에서도 보이게
             urlPattern: /^https:\/\/([a-d]\.basemaps\.cartocdn\.com|tile\.openstreetmap\.org)\/.*/,

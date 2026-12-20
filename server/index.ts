@@ -175,7 +175,11 @@ app.put('/api/files/:id', async (c) => {
 app.get('/api/files/:id', (c) => {
   const row = db.prepare('SELECT mime, data FROM files WHERE id = ?').get(c.req.param('id')) as { mime: string; data: Uint8Array } | undefined
   if (!row) return c.json({ error: 'not found' }, 404)
-  return c.body(Buffer.from(row.data), 200, { 'content-type': row.mime, 'cache-control': 'private, max-age=31536000, immutable' })
+  const headers: Record<string, string> = { 'content-type': row.mime, 'cache-control': 'private, max-age=31536000, immutable' }
+  // ?name=항공권.pdf → 그 이름으로 내려받기 (한글 이름도 그대로)
+  const name = c.req.query('name')?.replace(/[\\/:*?"<>|\r\n]/g, '_').slice(0, 120)
+  if (name) headers['content-disposition'] = `attachment; filename="${name.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(name)}`
+  return c.body(Buffer.from(row.data), 200, headers)
 })
 
 // ── 장소 찾기 (구글맵 공유 링크 해석 + 이름 검색) ─────────────

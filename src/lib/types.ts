@@ -51,6 +51,8 @@ export type Booking = {
   price?: number
   currency?: string
   payAtPlace?: string // 현장 결제 메모 (예: 도시세 20유로)
+  /** 첨부 파일 이름 (PDF 등) { 파일id: '항공권.pdf' } */
+  fileNames?: Record<string, string>
 }
 
 export type Pack = {

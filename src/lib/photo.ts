@@ -22,11 +22,19 @@ export async function compressImage(file: File, max = 2000, quality = 0.85): Pro
 /** 파일 고르기 창을 열어 고른 파일들을 돌려줍니다. */
 export function pickFiles(accept = 'image/*,application/pdf', multiple = true): Promise<File[]> {
   return new Promise((resolve) => {
+    // 화면에 붙여 둬야 고른 뒤 신호(change)를 놓치지 않음 (붙이지 않으면 일부 브라우저에서 사라짐)
     const input = document.createElement('input')
     input.type = 'file'
     input.accept = accept
     input.multiple = multiple
-    input.onchange = () => resolve(Array.from(input.files ?? []))
+    input.style.display = 'none'
+    document.body.appendChild(input)
+    const done = (files: File[]) => {
+      input.remove()
+      resolve(files)
+    }
+    input.addEventListener('change', () => done(Array.from(input.files ?? [])), { once: true })
+    input.addEventListener('cancel', () => done([]), { once: true })
     input.click()
   })
 }

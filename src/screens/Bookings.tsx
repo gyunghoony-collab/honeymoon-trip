@@ -2,7 +2,7 @@
 import { useMemo, useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { Copy, MapPin, Navigation, Pencil, Plus, Ticket, Trash2, TriangleAlert, Wallet } from 'lucide-react'
-import { removeItem, restoreItem, saveItem, useItems } from '../lib/db'
+import { patchItem, removeItem, restoreItem, saveItem, useItems } from '../lib/db'
 import { addDays, nightsBetween, prettyTime, shortDate } from '../lib/dates'
 import { BOOKING_TYPES, CURRENCIES, directionsUrl, mapsUrl, money } from '../lib/labels'
 import { useTrip } from '../lib/trip'
@@ -126,7 +126,7 @@ export function BookingCard({ item, onClick }: { item: Item<'booking'>; onClick:
           <p className="text-[17px] leading-snug font-bold">{b.title}</p>
           <p className="mt-0.5 text-[14px] text-sub tabular">{bookingWhen(b)}</p>
         </div>
-        {!!b.files?.length && <Thumb id={b.files[0]} size={56} />}
+        {!!b.files?.length && <Thumb id={b.files[0]} name={b.fileNames?.[b.files[0]]} size={56} />}
       </div>
       {(b.code || b.payAtPlace) && (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -161,7 +161,8 @@ export function BookingDetailSheet({ item, onClose, onEdit }: { item: Item<'book
   const [localEdit, setLocalEdit] = useState<BookingEdit | null>(null)
   // 최신 내용으로 보여 주기 (고친 뒤 바로 반영)
   const all = useItems('booking', shown?.tripId)
-  const b = (all?.find((x) => x.id === shown?.id) ?? shown)?.data
+  const cur = all?.find((x) => x.id === shown?.id) ?? shown
+  const b = cur?.data
   const t = b ? (BOOKING_TYPES[b.type] ?? BOOKING_TYPES.etc) : null
   const edit = () => {
     if (!shown) return
@@ -172,7 +173,8 @@ export function BookingDetailSheet({ item, onClose, onEdit }: { item: Item<'book
   }
   return (
     <>
-      <Sheet open={!!item} onClose={onClose} title={b?.title}>
+      {/* 사진·PDF를 크게 보는 동안엔 상세 창을 잠깐 내림 (창이 뷰어의 터치를 막지 않게) */}
+      <Sheet open={!!item && view == null} onClose={onClose} title={b?.title}>
         {b && t && (
           <div>
             <div className="mb-4 flex items-center gap-3">
@@ -220,7 +222,7 @@ export function BookingDetailSheet({ item, onClose, onEdit }: { item: Item<'book
             {!!b.files?.length && (
               <div className="mb-4 grid grid-cols-3 gap-2">
                 {b.files.map((id, i) => (
-                  <Thumb key={id} id={id} size={104} className="!h-auto !w-full aspect-square" onClick={() => setView(i)} />
+                  <Thumb key={id} id={id} name={b.fileNames?.[id]} size={104} className="!h-auto !w-full aspect-square" onClick={() => setView(i)} />
                 ))}
               </div>
             )}
@@ -230,7 +232,24 @@ export function BookingDetailSheet({ item, onClose, onEdit }: { item: Item<'book
           </div>
         )}
       </Sheet>
-      <PhotoViewer ids={b?.files ?? []} index={view} onClose={() => setView(null)} />
+      <PhotoViewer
+        ids={b?.files ?? []}
+        index={view}
+        onClose={() => setView(null)}
+        names={b?.fileNames}
+        // 상세 화면에서도 바로 이름 바꾸기·빼기 (바로 저장)
+        onRename={cur ? (id, name) => void patchItem(cur, { fileNames: { ...(cur.data.fileNames ?? {}), [id]: name } }) : undefined}
+        onDelete={
+          cur
+            ? (id) => {
+                const { [id]: _gone, ...rest } = cur.data.fileNames ?? {}
+                void patchItem(cur, { files: (cur.data.files ?? []).filter((x) => x !== id), fileNames: rest })
+                setView(null)
+                toast('파일을 뺐어요', { action: { label: '되돌리기', onClick: () => void patchItem(cur, { files: cur.data.files, fileNames: cur.data.fileNames }) } })
+              }
+            : undefined
+        }
+      />
       {!onEdit && <BookingSheet edit={localEdit} onClose={() => setLocalEdit(null)} />}
     </>
   )
@@ -314,7 +333,7 @@ function BookingForm({ edit, onClose }: { edit: BookingEdit; onClose: () => void
           <span className={f.place ? 'truncate' : 'text-faint'}>{f.place?.name ?? '장소 찾기'}</span>
         </button>
       </Field>
-      <PhotoEditor value={f.files ?? []} onChange={(files) => set({ files })} />
+      <PhotoEditor value={f.files ?? []} onChange={(files) => set({ files })} names={f.fileNames} onNames={(fileNames) => set({ fileNames })} />
       <Field label="현장에서 낼 돈" hint="예: 도시세 20유로 현장 결제">
         <input className="field" value={f.payAtPlace ?? ''} onChange={(e) => set({ payAtPlace: e.target.value })} />
       </Field>
