@@ -102,7 +102,7 @@ function Before({
     for (const p of plans ?? []) if (p.data.category === 'stay' && p.data.place?.lat != null && p.data.place?.lng != null) lodgings.push({ lat: p.data.place.lat, lng: p.data.place.lng })
     const out: Array<{ date: string; plan: Item<'plan'> }> = []
     for (const d of days) {
-      const list = sortPlans((plans ?? []).filter((p) => p.data.date === d))
+      const list = sortPlans((plans ?? []).filter((p) => p.data.date === d && !p.data.skip))
       const last = list[list.length - 1]
       if (last && !closesDay(last.data, lodgings)) out.push({ date: d, plan: last })
     }
@@ -113,6 +113,25 @@ function Before({
   const next = [...(bookings ?? [])].filter((b) => b.data.date >= today).sort((a, b) => a.data.date.localeCompare(b.data.date))[0]
   const tripWx = (weather ?? []).filter((w) => w.date >= t.start && w.date <= t.end)
   const firstDay = sortPlans((plans ?? []).filter((p) => p.data.date === t.start))
+
+  // 데이터를 아직 읽는 중이면 "일정 0개·비어 있는 날" 같은 잘못된 경고 대신 자리만 보여 줍니다
+  if (!plans || !bookings || !packs) {
+    return (
+      <div>
+        <div className="relative mt-1 overflow-hidden rounded-[26px] bg-accent p-5 text-accent-ink shadow-card lg:p-7">
+          <p className="text-[15px] font-semibold opacity-90">출발까지</p>
+          <p className="text-[56px] leading-none font-black tabular lg:text-[72px]">D-{dday}</p>
+          <p className="mt-3 text-[15px] font-semibold opacity-95">
+            {shortDate(t.start)} ~ {shortDate(t.end)}
+          </p>
+        </div>
+        <SectionTitle>준비 현황</SectionTitle>
+        <Card>
+          <p className="animate-pulse py-6 text-center text-[14px] text-sub">일정과 예약을 불러오는 중이에요…</p>
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <TwoCols>
