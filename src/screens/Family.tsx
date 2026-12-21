@@ -1,4 +1,4 @@
-// 더보기 → 가족에게 보여 주기: 부모님께 보낼 보기 전용 링크 켜기·끄기
+// 더보기 → 가족에게 보여 주기: 가족·지인께 보낼 보기 전용 링크 켜기·끄기
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Copy, ExternalLink, RefreshCw, Share2 } from 'lucide-react'
@@ -84,7 +84,7 @@ export function FamilyPage({ onClose }: { onClose: () => void }) {
     <SubPage title="가족에게 보여 주기" onClose={onClose}>
       <Card className="mb-3">
         <p className="text-[14.5px] leading-relaxed">
-          부모님께 보낼 <b>보기 전용 링크</b>예요. 로그인 없이 링크만 누르면 <b>며칠째·어느 도시, 현지 시각, 지금 하는 일정, 날짜별 일정</b>이 보여요.
+          가족·지인께 보낼 <b>보기 전용 링크</b>예요. 로그인 없이 링크만 누르면 <b>며칠째·어느 도시, 현지 시각, 지금 하는 일정, 날짜별 일정</b>이 보여요.
         </p>
         <p className="mt-2 text-[13px] text-sub">예약번호·메모·사진·경비·준비물은 보이지 않아요. 끄면 링크가 바로 막혀요.</p>
       </Card>

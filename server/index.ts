@@ -472,7 +472,7 @@ app.get('/family/:token', async (c) => {
   const sim = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(c.req.query('at') ?? '')
   const at = sim ? new Date(zonedEpoch(sim[1], Number(sim[2]) * 60 + Number(sim[3]), 'Asia/Seoul')) : undefined
   const html = familyHtml(bundles, members().map((m) => m.name), set, wx, at)
-  return c.html(sim ? html.replace('<body>', `<body><p style="margin:0 0 14px;padding:8px 12px;border-radius:12px;background:#fff8e8;border:1px dashed #e1c37a;font-size:12.5px;color:#7a5210">미리 보기 · 한국 시각 ${sim[1]} ${sim[2]}:${sim[3]} 기준 (부모님 화면은 실제 시각으로 보여요)</p>`) : html)
+  return c.html(sim ? html.replace('<body>', `<body><p style="margin:0 0 14px;padding:8px 12px;border-radius:12px;background:#fff8e8;border:1px dashed #e1c37a;font-size:12.5px;color:#7a5210">미리 보기 · 한국 시각 ${sim[1]} ${sim[2]}:${sim[3]} 기준</p>`) : html)
 })
 
 // ── 안드로이드 앱(TWA) ─────────────────────────────────────
