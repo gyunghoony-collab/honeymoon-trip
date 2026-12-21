@@ -1,0 +1,86 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:P;src:url(../../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2)}
+:root{--bg:#f7f3ee;--card:#fff;--ink:#221c16;--sub:#6c6359;--faint:#a1978b;--line:#ece4da;--ac:#b4513a;--acs:#f6e6de;--ok:#3b7a57;--oks:#e3f0e8;--warn:#b7791f;--warns:#fbf0dc;--red:#c0392b;--reds:#fdecea;--sky:#2f5d8a;--skys:#e3ecf5}
+*{box-sizing:border-box}body{margin:0;font-family:P;background:#efe7de;padding:28px;width:1290px;color:var(--ink)}
+h1{margin:0 0 4px;font-size:28px}.lead{margin:0 0 20px;color:var(--sub);font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(3,390px);gap:26px}
+.tag{display:inline-block;font-size:12.5px;font-weight:800;color:#fff;background:var(--ac);border-radius:8px;padding:3px 9px;margin-bottom:5px}
+.cap{font-weight:800;font-size:17px;margin:0 0 3px}.cd{font-size:13px;color:var(--sub);margin:0 0 10px;line-height:1.5;min-height:58px}
+.ph{width:390px;height:1180px;border-radius:30px;overflow:hidden;background:var(--bg);box-shadow:0 10px 30px #0002;border:8px solid #1d1a17;padding:22px 14px}
+.ph.s{height:auto;min-height:620px}
+.sm{font-size:12.5px;color:var(--sub);margin:0}.b{font-weight:800}
+.hd{text-align:center;margin-bottom:12px}.hd .t{font-size:19px;font-weight:800;margin:4px 0 2px}
+.card{background:var(--card);border-radius:20px;padding:14px;margin-bottom:10px;box-shadow:0 1px 2px #3c28140d,0 4px 14px #3c28140f}
+.now{text-align:center}.now .big{font-size:27px;font-weight:900;color:var(--ac);margin:2px 0}
+.badge{display:flex;align-items:center;gap:10px;border-radius:18px;padding:13px 14px;margin-bottom:10px}
+.badge .ic{font-size:26px}.badge .bt{font-weight:800;font-size:16px}.badge .bs{font-size:13px;line-height:1.45;margin-top:1px}
+.g{background:var(--oks);color:#1f5a3a}.y{background:var(--warns);color:#7a5210}.r{background:var(--reds);color:#8e2a20}.z{background:#e9e6f4;color:#3f3a78}
+.lab{font-size:12.5px;font-weight:700;color:var(--ac);margin:0}
+.wx{display:flex;align-items:center;gap:10px}.wx .e{font-size:30px}
+.tl{display:grid;grid-template-columns:54px 1fr;gap:0;font-size:14px}.tl .t{color:var(--sub);font-weight:700;padding:7px 0}.tl .x{padding:7px 0 7px 12px;border-left:2px solid var(--line);position:relative}
+.tl .x:before{content:'';position:absolute;left:-6px;top:12px;width:10px;height:10px;border-radius:50%;background:#d8cfc3}.tl .cur:before{background:var(--ac);box-shadow:0 0 0 4px var(--acs)}.tl .done{color:var(--faint);text-decoration:line-through}.tl .done:before{background:var(--ok)}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 8px;margin-left:5px}.p-r{background:var(--reds);color:var(--red)}.p-y{background:var(--warns);color:var(--warn)}.p-z{background:#e9e6f4;color:#3f3a78}
+.bar{display:flex;height:26px;border-radius:9px;overflow:hidden;margin:8px 0 4px;font-size:10.5px;font-weight:700;color:#fff}.bar span{display:grid;place-items:center}
+.hrs{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint)}
+.msg{background:#fff8e8;border:1px dashed #e1c37a;border-radius:16px;padding:12px 14px;font-size:14.5px;line-height:1.5;margin-bottom:10px}
+.day{background:var(--card);border-radius:14px;padding:11px 14px;margin-bottom:7px;font-size:14.5px;display:flex;align-items:center;gap:8px}.day .dn{color:var(--sub);font-size:12.5px}
+.note{margin-top:22px;background:#fff;border-radius:18px;padding:16px 20px;font-size:14.5px;line-height:1.65}
+.set{background:#fff;border-radius:20px;padding:14px;box-shadow:0 4px 14px #3c28140f;margin-bottom:10px}.set .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.set .row:first-child{border:0}
+.sel{margin-left:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-weight:700;font-size:13px;background:#fbf8f4}.sw{margin-left:auto;width:40px;height:24px;border-radius:99px;background:var(--ac);position:relative}.sw:after{content:'';position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+</style>
+<h1>가족 화면 개선 미리보기</h1>
+<p class="lead">부모님이 링크만 열면 "지금 전화해도 되는지"까지 아시게 해요. 아래는 4일차 피렌체, 한국 시각 밤 10시일 때의 예시예요. (내용은 예시)</p>
+<div class="grid">
+
+<div><span class="tag">① 가족이 보는 화면</span><p class="cap">링크를 열면 바로 "지금 상태"</p><p class="cd">맨 위에서 현지 시각·날씨·연락 상태가 한눈에. 이 상태는 현지 시각과 지금 일정으로 자동 계산돼요.</p>
+<div class="ph">
+<div class="hd"><div style="font-size:30px">🎟️</div><p class="t">경훈 ♥ 짝꿍의 유럽 신혼여행</p><p class="sm">1/24 ~ 2/2 · 밀라노 → 피렌체 → 베니스 → 파리</p></div>
+<div class="card now"><p class="sm">지금 · 4일차 🇮🇹</p><p class="big">피렌체</p>
+<div style="display:flex;justify-content:center;gap:18px;margin-top:6px"><div><div class="sm">현지 시각</div><div class="b" style="font-size:20px">오후 2:00</div></div><div><div class="sm">한국 시각</div><div class="b" style="font-size:20px;color:var(--sub)">밤 10:00</div></div></div>
+<div class="wx" style="justify-content:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><span class="e">⛅</span><div style="text-align:left"><div class="b">구름 조금 · 11°</div><div class="sm">오늘 4° ~ 12° · 비 20%</div></div></div></div>
+<div class="badge y"><span class="ic">📵</span><div><div class="bt">지금은 전화가 어려워요</div><div class="bs">우피치 미술관 관람 중이에요 (~3:30까지)<br>문자·카톡을 남겨 주세요. 끝나면 답할게요</div></div></div>
+<div class="msg">💬 <b>오늘의 한마디</b><br>우피치 보고 저녁엔 티본스테이크 먹으러 가요 🥩 사진 많이 보낼게요!</div>
+<div class="card"><p class="lab">지금 하는 일정</p><div class="b" style="font-size:18px;margin:2px 0">우피치 미술관 <span class="pill p-y">관람 중</span></div><p class="sm">오후 2:00 · 예약 입장</p><p class="lab" style="margin-top:10px">다음</p><div class="b">오후 4:30 두오모 쿠폴라 <span class="pill p-y">좁고 사람 많아요</span></div></div>
+<div class="card"><p class="lab" style="margin-bottom:6px">오늘 하루</p>
+<div class="tl"><div class="t">10:00</div><div class="x done">아침 · 산책 &amp; 카페</div><div class="t">12:00</div><div class="x done">점심 · 메르카토 센트랄레</div><div class="t">오후 2:00</div><div class="x cur"><b>우피치 미술관</b></div><div class="t">4:30</div><div class="x">두오모 쿠폴라</div><div class="t">저녁</div><div class="x">티본스테이크 식당</div></div>
+<p class="sm" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">📌 오늘은 미술관·쿠폴라 일정이라 <b>낮 동안은 바쁠 것</b> 같아요. 저녁 8시 이후엔 연락이 편해요.</p></div>
+<div class="card"><p class="lab" style="margin-bottom:2px">한국 시간으로 연락하기 좋은 때</p><p class="sm">오늘 (피렌체 기준 · 한국은 +8시간)</p>
+<div class="bar"><span style="flex:7;background:#6b63b5">자는 중</span><span style="flex:5;background:#d9a441">관람</span><span style="flex:3;background:var(--ok)">식사</span><span style="flex:5;background:#b4513a">저녁·이동</span><span style="flex:4;background:#6b63b5">밤</span></div>
+<div class="hrs"><span>한국 오전 0시</span><span>정오</span><span>밤 12시</span></div>
+<div class="badge g" style="margin:10px 0 0"><span class="ic">✅</span><div><div class="bs"><b>한국 저녁 6~9시</b>가 연락하기 가장 좋아요<br>(현지 오전 10시~오후 1시 · 아침·점심 시간)</div></div></div></div>
+</div></div>
+
+<div><span class="tag">② 상태가 바뀌는 모습</span><p class="cap">시간대별로 이렇게 달라져요</p><p class="cd">현지 시각과 일정으로 자동으로 바뀌어요. 이동·관람·자는 시간에는 "문자 부탁"을 알려요.</p>
+<div class="ph s" style="padding:18px 14px">
+<div class="badge g"><span class="ic">📞</span><div><div class="bt">지금 전화 괜찮아요</div><div class="bs">현지 오전 11시 · 특별한 일정 없이 이동 중이 아니에요</div></div></div>
+<div class="badge y"><span class="ic">📵</span><div><div class="bt">지금은 전화가 어려워요</div><div class="bs">우피치 미술관 관람 중 · 문자 주세요<br>예상 종료 오후 3:30</div></div></div>
+<div class="badge y"><span class="ic">🚄</span><div><div class="bt">이동 중이라 연락이 늦을 수 있어요</div><div class="bs">밀라노 → 피렌체 기차 (14:10 ~ 16:00)<br>터널이 많아 전화가 끊길 수 있어요</div></div></div>
+<div class="badge r"><span class="ic">✈️</span><div><div class="bt">비행기 타는 중이에요</div><div class="bs">베니스 → 파리 · 오전 7:00 ~ 9:00<br>도착하면 먼저 연락할게요</div></div></div>
+<div class="badge z"><span class="ic">😴</span><div><div class="bt">지금은 자는 시간이에요</div><div class="bs">현지 밤 11시 ~ 오전 7시는 수면 시간<br>전화 대신 <b>문자</b>만 남겨 주세요 (아침에 답할게요)</div></div></div>
+<div class="badge z" style="background:#eef1f7;color:#31405f"><span class="ic">🌙</span><div><div class="bt">밤 8시 이후엔 문자 부탁해요</div><div class="bs">현지 밤 8시가 넘었어요 · 급한 일이 아니면 전화보다 문자가 좋아요</div></div></div>
+<div class="card" style="margin-top:14px"><p class="lab" style="margin-bottom:4px">내일 미리 보기</p><div class="day"><span class="dn">5일차</span> 1/28 (목) <b>피렌체</b></div><p class="sm">📌 낮에는 <b>피사 당일치기</b> 일정이라 바쁠 것 같아요. 저녁 7시 이후에 연락이 편해요.</p><p class="sm" style="margin-top:6px">한국 시간으로는 <b>오후 3시~밤 8시</b>쯤 문자 보내 주세요.</p></div>
+<div class="card" style="background:var(--reds)"><p class="b" style="color:var(--red)">🚨 급한 일이 있으면</p><p class="sm" style="color:#8e2a20;margin-top:3px">시간 상관없이 전화 주세요. 무음이어도 계속 오면 확인할 수 있어요. (아래 ③에서 켜고 끌 수 있어요)</p></div>
+</div></div>
+
+<div><span class="tag">③ 우리가 정하는 곳 (더보기 → 가족에게 보여 주기)</span><p class="cap">연락 규칙을 우리가 정해요</p><p class="cd">시간·일정마다 "전화 가능 여부"를 우리 기준대로 바꿀 수 있어요. 기본값은 아래처럼 자동이에요.</p>
+<div class="ph s" style="padding:18px 14px">
+<div class="set"><p class="b" style="margin-bottom:4px">연락 상태 보여 주기</p>
+<div class="row">현지 시각·날씨 보여 주기<span class="sw"></span></div>
+<div class="row">연락 상태 보여 주기 (전화/문자)<span class="sw"></span></div>
+<div class="row">자는 시간<span class="sel">밤 11시 ~ 오전 7시</span></div>
+<div class="row">이 시간 이후엔 문자 부탁<span class="sel">밤 8시</span></div>
+<div class="row">이동·관람 중엔 "전화 어려움"<span class="sw"></span></div>
+<div class="row">급한 일은 전화 OK 안내<span class="sw"></span></div></div>
+<div class="set"><p class="b" style="margin-bottom:4px">오늘의 한마디 (우리가 쓰는 곳)</p>
+<div style="background:#fbf8f4;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--sub);line-height:1.5">우피치 보고 저녁엔 티본스테이크 먹으러 가요 🥩</div>
+<p class="sm" style="margin-top:6px">오늘 화면의 "가족에게 한마디"에서도 바로 쓸 수 있어요.</p></div>
+<div class="set"><p class="b" style="margin-bottom:4px">일정마다 연락 표시 (일정 고치기)</p>
+<div class="row" style="border:0">전화 가능 여부<span class="sel">자동 ▾</span></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="pill p-z" style="margin:0">자동</span><span class="pill p-y" style="margin:0;background:#fbf0dc">전화 어려움</span><span class="pill" style="margin:0;background:var(--oks);color:var(--ok)">전화 OK</span></div>
+<p class="sm" style="margin-top:8px">예: 점심 식당은 "전화 OK", 박물관은 "전화 어려움". 비행기·기차는 자동으로 어려움.</p></div>
+<div class="set" style="background:var(--skys)"><p class="b">🔒 안 보이는 것 (그대로)</p><p class="sm" style="margin-top:2px">예약번호 · 메모 · 사진 · 경비 · 준비물<br>현재 위치를 지도로 보여 주지 않아요 (도시·일정 이름만)</p></div>
+</div></div>
+</div>
+<div class="note"><b>어떻게 계산하나요</b> — 현지 시각(도시로 시간대 판단) + 지금 일정으로 정해요. 자는 시간 → "자는 중", 비행기·기차·버스 → "이동 중", 박물관·투어·입장권 일정 중 → "전화 어려움", 밤 8시 이후 → "문자 부탁", 그 외 → "전화 괜찮아요". 규칙은 모두 위 ③에서 우리가 바꿀 수 있어요.<br>
+<b>날씨</b> — 현지 도시의 날씨를 서버가 가져와요(30분마다). 날씨를 못 가져오면 그 줄만 숨겨요.<br>
+<b>한계</b> — 일정에 시간을 안 적으면 "바쁨"을 알 수 없어요. 그런 날은 오전·오후·저녁 대략 시간대로만 안내해요. 실제로 바쁜지는 우리가 [오늘의 한마디]로 덮어쓸 수 있어요.</div>
