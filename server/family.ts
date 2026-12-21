@@ -211,7 +211,7 @@ export function familyHtml(bundles: TripBundle[], names: string[], set: FamilySe
       const isToday = d === today
       const prev = i > 0 ? cityOf(b, days[i - 1]) : ''
       const c = cityOf(b, d)
-      return `<details class="day${isToday ? ' today' : ''}" ${(!during && i === 0) ? 'open' : ''}>
+      return `<details class="day${isToday ? ' today' : ''}" ${(during ? isToday : i === 0 && today < t.start) ? 'open' : ''}>
         <summary><span class="dn">${i + 1}일차</span> ${md(d)} <b>${esc(c)}</b>${prev && c && prev !== c ? ` <span class="mv">← ${esc(prev)}</span>` : ''}${isToday ? ' <span class="tg">오늘</span>' : ''}</summary>
         ${mv.map((x) => `<p class="row move">${MOVE[x.type]} ${esc(x.title)}${x.time ? ` · ${esc(x.time)}` : ''}</p>`).join('')}
         ${ps.length ? ps.map((p) => `<p class="row${p.done ? ' done' : ''}"><span class="w">${esc(p.time || (p.slot && SLOT[p.slot]?.[1]) || '')}</span>${esc(p.title || p.place?.name)}</p>`).join('') : '<p class="row empty">자유 시간</p>'}

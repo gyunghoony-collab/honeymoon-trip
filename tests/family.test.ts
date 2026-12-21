@@ -62,3 +62,12 @@ test('가족 화면: 끄면 숨김, 자는 시간엔 문자 안내', () => {
   assert.match(night, /전화 대신 문자만 남겨 주세요/)
   assert.doesNotMatch(night, /class="wx"/)
 })
+
+test('날짜별 일정: 여행 중엔 오늘 일차만 펼침, 출발 전엔 첫날만, 끝난 뒤엔 모두 접힘', () => {
+  const open = (html: string) => (html.match(/<details class="day[^"]*" open>/g) ?? []).length
+  const mid = familyHtml([b], ['a'], S, null, new Date(zonedEpoch('2027-01-31', 11 * 60, 'Europe/Paris')))
+  assert.equal(open(mid), 1)
+  assert.match(mid, /<details class="day today" open>/)
+  assert.equal(open(familyHtml([b], ['a'], S, null, new Date('2026-12-21T00:00:00Z'))), 1)
+  assert.equal(open(familyHtml([b], ['a'], S, null, new Date('2027-03-01T00:00:00Z'))), 0)
+})
