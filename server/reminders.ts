@@ -24,7 +24,7 @@ export const DDAY_CHOICES = [14, 7, 5, 3, 1, 0]
 type Place = { name?: string }
 export type Prep = { id: string; text: string; done?: boolean }
 export type TripData = { name: string; start: string; end: string; cities?: string[]; dayCities?: Record<string, string>; currency?: string }
-export type PlanData = { date: string; time: string; endTime?: string; slot?: string; title: string; category?: string; place?: (Place & { lat?: number; lng?: number }) | null; done?: boolean; prep?: Prep[]; contact?: 'busy' | 'ok' }
+export type PlanData = { date: string; time: string; endTime?: string; slot?: string; title: string; category?: string; place?: (Place & { lat?: number; lng?: number }) | null; done?: boolean; prep?: Prep[]; contact?: 'busy' | 'ok'; skip?: { reason: string; note?: string; at?: number } }
 export type BookingData = { type: string; title: string; date: string; endDate?: string; time?: string; endTime?: string; code?: string; files?: string[]; place?: (Place & { address?: string }) | null }
 export type PackData = { name: string; owner: MemberId | 'both'; done: boolean; must?: boolean }
 export type TripBundle = { id: string; trip: TripData; plans: PlanData[]; bookings: Array<BookingData & { id?: string }>; packs: PackData[] }
@@ -136,7 +136,7 @@ export function dueReminders(bundles: TripBundle[], member: MemberId, s: NotifyS
       if (due(day, s.ddayHour * 60)) out.push({ key: `dday|${b.id}|${n}|${t.start}`, ...ddayReminder(b, member, n) })
     }
 
-    const plans = b.plans.filter((p) => p.date >= t.start && p.date <= t.end && !p.done)
+    const plans = b.plans.filter((p) => p.date >= t.start && p.date <= t.end && !p.done && !p.skip)
 
     // ② 첫날 출발 전 "다 챙겼나요?"
     if (s.depart) {

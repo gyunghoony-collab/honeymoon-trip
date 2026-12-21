@@ -142,16 +142,17 @@ export function familyHtml(bundles: TripBundle[], names: string[], set: FamilySe
   const tc = (p: PlanData) => timeCell(b, p, domestic)
   const tcText = (p: PlanData) => { const c = tc(p); return c.sub ? `한국 ${c.day ? `${c.day} ` : ''}${c.main} (${c.sub})` : c.main }
   const small = (p: PlanData) => { const c = tc(p); return c.sub ? `<small>${esc(c.day ? `${c.day} · ${c.sub}` : c.sub)}</small>` : '' }
+  const skipTag = (p: PlanData) => (p.skip ? ` <span class="pill p-y">못 갔어요 · ${esc(SKIP_WORD[p.skip.reason] ?? SKIP_WORD.other)}</span>${p.skip.note ? `<small>${esc(p.skip.note)}</small>` : ''}` : '')
   const KIND_ICON = { flight: '✈️', train: '🚄', bus: '🚌', car: '🚗' } as const
 
   let head = ''
   if (during) {
     const list = plansOf(today)
-    const timed = list.filter((p) => p.time || p.slot)
+    const timed = list.filter((p) => (p.time || p.slot) && !p.skip)
     const spans = busySpans(b, today, rules)
     const cur = [...timed].reverse().find((p) => startOf(p) <= nowL.min && !p.done && (p.time ? startOf(p) + 120 > nowL.min : true))
     const next = timed.find((p) => startOf(p) > nowL.min)
-    const isDone = (p: PlanData) => p.done || (p.time ? (p.endTime ? toMin(p.endTime) : startOf(p) + 60) <= nowL.min : false)
+    const isDone = (p: PlanData) => p.done || !!p.skip || (p.time ? (p.endTime ? toMin(p.endTime) : startOf(p) + 60) <= nowL.min : false)
     const st: Status | null = !set.showStatus || !z.tz ? null : moving ? movingStatus(moving, at) : statusAt(b, today, nowL.min, rules)
     const shortSpan = (name: string) => spans.find((s) => s.title === name)
 
@@ -179,7 +180,7 @@ export function familyHtml(bundles: TripBundle[], names: string[], set: FamilySe
     // 오늘 하루 흐름
     if (list.length) {
       head += `<section class="card"><p class="lab" style="margin-bottom:6px">오늘 하루${domestic ? '' : ' <span class="hint">한국 시각 · 작은 회색은 현지 시각</span>'}</p><div class="tl">${list
-        .map((p) => `<div class="t">${esc(tc(p).main)}${small(p)}</div><div class="x${isDone(p) ? ' done' : p === cur ? ' cur' : ''}">${p === cur ? '<b>' : ''}${esc(p.title || p.place?.name)}${p === cur ? '</b>' : ''}</div>`)
+        .map((p) => `<div class="t">${esc(tc(p).main)}${small(p)}</div><div class="x${isDone(p) ? ' done' : p === cur ? ' cur' : ''}">${p === cur ? '<b>' : ''}${esc(p.title || p.place?.name)}${p === cur ? '</b>' : ''}${skipTag(p)}</div>`)
         .join('')}</div>${set.showStatus ? `<p class="sm" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">📌 ${esc(dayNote(b, today, rules))}</p>` : ''}</section>`
     }
     // 한국 시간으로 연락하기 좋은 때
@@ -234,7 +235,7 @@ export function familyHtml(bundles: TripBundle[], names: string[], set: FamilySe
       return `<details class="day${isToday ? ' today' : ''}" ${(during ? isToday : i === 0 && today < t.start) ? 'open' : ''}>
         <summary><span class="dn">${i + 1}일차</span> ${md(d)} <b>${esc(c)}</b>${prev && c && prev !== c ? ` <span class="mv">← ${esc(prev)}</span>` : ''}${isToday ? ' <span class="tg">오늘</span>' : ''}</summary>
         ${mv.map((x) => `<p class="row move">${MOVE[x.type]} ${esc(x.title)}${x.time ? ` · ${esc(x.time)}` : ''}</p>`).join('')}
-        ${ps.length ? ps.map((p) => `<p class="row${p.done ? ' done' : ''}"><span class="w">${esc(tc(p).main)}${small(p)}</span>${esc(p.title || p.place?.name)}</p>`).join('') : '<p class="row empty">자유 시간</p>'}
+        ${ps.length ? ps.map((p) => `<p class="row${p.done || p.skip ? ' done' : ''}"><span class="w">${esc(tc(p).main)}${small(p)}</span>${esc(p.title || p.place?.name)}${skipTag(p)}</p>`).join('') : '<p class="row empty">자유 시간</p>'}
         ${h ? `<p class="row hotel">🏨 ${esc(h.title)}${h.place?.address ? ` <span class="sm">${esc(h.place.address)}</span>` : ''}</p>` : ''}
       </details>`
     })
@@ -245,6 +246,8 @@ export function familyHtml(bundles: TripBundle[], names: string[], set: FamilySe
     <p class="foot">보기 전용 화면이에요 · 예약번호·경비 등은 보이지 않아요<br>5분마다 새로 고쳐져요</p>`
   return page(`${couple}의 ${t.name}`, body)
 }
+
+const SKIP_WORD: Record<string, string> = { sick: '몸이 안 좋아서', traffic: '길이 막혀서', closed: '휴무·마감', time: '시간이 부족해서', weather: '날씨 때문에', other: '사정이 생겨서' }
 
 function page(title: string, body: string) {
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

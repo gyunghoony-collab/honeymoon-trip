@@ -35,7 +35,10 @@ export type Plan = {
   prep?: Prep[]
   /** 가족 화면의 연락 표시: 'busy' 전화 어려움 · 'ok' 전화 OK · 없으면 자동 */
   contact?: 'busy' | 'ok'
+  /** 현장 사정으로 못 간 일정 (사유는 가족 화면에도 보여요) */
+  skip?: { reason: SkipReason; note?: string; at: number }
 }
+export type SkipReason = 'sick' | 'traffic' | 'closed' | 'time' | 'weather' | 'other'
 export type Prep = { id: string; text: string; done?: boolean }
 
 export type BookingType = 'flight' | 'train' | 'hotel' | 'tour' | 'ticket' | 'restaurant' | 'bus' | 'car' | 'insurance' | 'etc'

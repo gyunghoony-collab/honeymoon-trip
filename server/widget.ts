@@ -109,7 +109,7 @@ export function widgetData(bundles: TripBundle[], member: MemberId, tz: string, 
   // 오늘·내일 일정 (시간이나 오전/오후/저녁이 정해진 것만, 다녀온 것 빼고)
   const days = [now.date, addDays(now.date, 1)]
   const plans = b.plans
-    .filter((p) => days.includes(p.date) && !p.done && (p.time || (p.slot && SLOT[p.slot])))
+    .filter((p) => days.includes(p.date) && !p.done && !(p as { skip?: unknown }).skip && (p.time || (p.slot && SLOT[p.slot])))
     .map((p) => {
       const min = p.time ? toMin(p.time) : SLOT[p.slot!][0]
       const left = (p.prep ?? []).filter((x) => !x.done && x.text.trim()).map((x) => x.text.trim())

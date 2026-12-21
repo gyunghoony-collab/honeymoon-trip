@@ -39,7 +39,7 @@ export type Span = { start: number; end: number; kind: 'busy' | 'move'; title: s
 export function busySpans(b: TripBundle, date: string, rules: ContactRules): Span[] {
   const out: Span[] = []
   for (const p of b.plans as PlanData[]) {
-    if (p.date !== date || p.done) continue
+    if (p.date !== date || p.done || p.skip) continue
     // 시간 대신 오전·오후·저녁만 적은 일정은 대략의 시간대로 (오전 9~12시, 오후 1~5시, 저녁 6~9시)
     const win = !p.time && p.slot ? SLOT_WIN[p.slot] : undefined
     if (!p.time && !win) continue

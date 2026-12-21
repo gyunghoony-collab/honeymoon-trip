@@ -16,6 +16,7 @@ import { Header } from '../components/Header'
 import { PlacePicker } from '../components/PlacePicker'
 import { Btn, CatDot, Chips, Empty, Fab, Field, Segmented, Sheet, FormActions, cx, useLast } from '../components/ui'
 import { BookingDetailSheet } from './Bookings'
+import { PlanDetail } from '../components/PlanDetail'
 import { ShowCard } from '../components/ShowCard'
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -49,6 +50,7 @@ async function reorder(list: Item<'plan'>[], from: number, to: number) {
   if (patch.slot !== undefined) toast.success(`${patch.slot ? SLOT_LABEL[patch.slot] : '시간 미정'}으로 옮겼어요`)
 }
 
+const SKIP_SHORT: Record<string, string> = { sick: '몸이 안 좋아서', traffic: '길이 막혀서', closed: '휴무·마감', time: '시간이 부족해서', weather: '날씨 때문에', other: '사정이 생겨서' }
 const WISH = 'wish'
 let lastSel: string | undefined
 
@@ -335,7 +337,7 @@ function PlanRow({ item, last, pinNo, pinColor, hot, onClick, onHover, onShow }:
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <p className={cx('text-[16px] leading-snug font-bold', p.done && 'text-faint line-through')}>{p.title || p.place?.name || '제목 없음'}</p>
+            <p className={cx('text-[16px] leading-snug font-bold', (p.done || p.skip) && 'text-faint line-through')}>{p.title || p.place?.name || '제목 없음'}</p>
             {p.place?.name && p.place.name !== p.title && (
               <p className="mt-0.5 flex items-center gap-1 text-[14px] text-sub">
                 <MapPin className="size-3.5 shrink-0" />
@@ -347,6 +349,7 @@ function PlanRow({ item, last, pinNo, pinColor, hot, onClick, onHover, onShow }:
             {cat.label}
           </span>
         </div>
+        {p.skip && <p className="mt-1.5 text-[13px] font-bold text-warn">못 갔어요 · {p.skip.note || SKIP_SHORT[p.skip.reason]}</p>}
         {!!p.prep?.length && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <Backpack className="size-4 text-faint" aria-label="챙길 것" />
@@ -402,9 +405,18 @@ type When = 'time' | Slot | 'none'
 
 export function PlanSheet({ edit, onClose }: { edit: PlanEdit | null; onClose: () => void }) {
   const shown = useLast(edit)
+  // 기존 일정은 먼저 "상세 보기"로 열고, '일정 고치기'를 누르면 편집 화면으로 바뀝니다
+  const [editFor, setEditFor] = useState<PlanEdit | null>(null)
+  const viewing = !!shown?.id && editFor !== shown
   return (
-    <Sheet open={!!edit} onClose={onClose} title={shown?.id ? '일정 고치기' : shown?.data.date === '' ? '가고 싶은 곳 추가' : '일정 추가'} full>
-      {shown && <PlanForm key={shown.id ?? 'new' + shown.data.date + shown.data.place?.name} edit={shown} onClose={onClose} />}
+    <Sheet
+      open={!!edit}
+      onClose={onClose}
+      title={viewing ? '일정 보기' : shown?.id ? '일정 고치기' : shown?.data.date === '' ? '가고 싶은 곳 추가' : '일정 추가'}
+      full
+    >
+      {shown && viewing && <PlanDetail key={'v' + shown.id} id={shown.id!} onEdit={() => setEditFor(shown)} onClose={onClose} />}
+      {shown && !viewing && <PlanForm key={shown.id ?? 'new' + shown.data.date + shown.data.place?.name} edit={shown} onClose={onClose} />}
     </Sheet>
   )
 }
