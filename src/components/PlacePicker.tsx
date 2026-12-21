@@ -22,6 +22,7 @@ function PickerBody({ onClose, onPick, initial, bias }: { onClose: () => void; o
   const inputRef = useRef<HTMLInputElement>(null)
   const isLink = /https?:\/\//.test(q)
   const offline = !navigator.onLine
+  const [linkBusy, setLinkBusy] = useState(false) // 링크에서 이름·위치를 읽는 중
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -52,7 +53,9 @@ function PickerBody({ onClose, onPick, initial, bias }: { onClose: () => void; o
   }, [q, isLink, offline, bias])
 
   const resolveLink = async (text = q) => {
+    if (linkBusy) return
     setLoading(true)
+    setLinkBusy(true)
     setError('')
     try {
       const { place } = await api<{ place: Place }>('/api/resolve', { body: { text } })
@@ -62,6 +65,7 @@ function PickerBody({ onClose, onPick, initial, bias }: { onClose: () => void; o
       setError(e instanceof Error ? e.message : '링크를 읽지 못했어요.')
     } finally {
       setLoading(false)
+      setLinkBusy(false)
     }
   }
 
@@ -89,6 +93,7 @@ function PickerBody({ onClose, onPick, initial, bias }: { onClose: () => void; o
               className="field !pl-11"
               placeholder="장소 이름 또는 구글맵 링크"
               value={q}
+              readOnly={linkBusy}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && isLink && resolveLink()}
               enterKeyHint="search"
@@ -101,14 +106,20 @@ function PickerBody({ onClose, onPick, initial, bias }: { onClose: () => void; o
           {offline && <p className="mb-3 rounded-2xl bg-warn-soft p-3 text-[14px] text-warn">인터넷이 없어서 검색할 수 없어요. 이름만 적어 두고 나중에 위치를 넣어도 돼요.</p>}
 
           {isLink ? (
-            <button onClick={() => resolveLink()} className="press flex w-full items-center gap-3 rounded-2xl bg-card p-4 text-left shadow-card">
-              <Link className="size-5 text-accent" />
-              <span className="flex-1 font-semibold">이 링크의 장소 가져오기</span>
-              {loading && <LoaderCircle className="size-5 animate-spin text-faint" />}
-            </button>
+            <div className="overflow-hidden rounded-2xl bg-card shadow-card">
+              <button onClick={() => resolveLink()} disabled={linkBusy} className="press flex w-full items-center gap-3 p-4 text-left disabled:opacity-100">
+                <Link className="size-5 text-accent" />
+                <span className="flex-1">
+                  <b className="block">{linkBusy ? '링크에서 장소를 읽는 중이에요…' : '이 링크의 장소 가져오기'}</b>
+                  {linkBusy && <span className="block text-[13px] text-sub">이름과 위치가 정해지면 자동으로 닫혀요. 잠깐만 기다려 주세요 (최대 10초쯤)</span>}
+                </span>
+                {linkBusy && <LoaderCircle className="size-5 animate-spin text-accent" />}
+              </button>
+              {linkBusy && <div className="h-1 animate-pulse bg-accent" />}
+            </div>
           ) : (
             <>
-              {q.trim() && (
+              {q.trim() && !linkBusy && (
                 <button
                   onClick={() => {
                     onPick({ name: q.trim() })
@@ -147,7 +158,7 @@ function PickerBody({ onClose, onPick, initial, bias }: { onClose: () => void; o
           {error && <p className="mt-3 px-2 text-[14px] text-sub">{error}</p>}
 
           <div className="mt-6 space-y-2">
-            <button onClick={paste} className="press flex w-full items-center gap-3 rounded-2xl border border-line bg-card p-4 text-left">
+            <button onClick={paste} disabled={linkBusy} className="press flex w-full items-center gap-3 rounded-2xl border border-line bg-card p-4 text-left">
               <ClipboardPaste className="size-5 text-accent" />
               <span>
                 <b className="block">복사한 구글맵 링크 붙여넣기</b>

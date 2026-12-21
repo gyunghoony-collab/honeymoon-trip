@@ -1,6 +1,6 @@
 // 오늘: 여행 전엔 D-day와 준비 현황, 여행 중엔 지금·다음 일정과 오늘 필요한 것만 모아서
 import { useMemo, useState } from 'react'
-import { ArrowRight, BedDouble, CalendarDays, ChevronDown, ChevronRight, FileWarning, BookHeart, Luggage, Maximize2, TrainFront, Utensils, MapPin, Navigation, Plane, Shirt, TriangleAlert } from 'lucide-react'
+import { ArrowRight, BedDouble, MoonStar, CalendarDays, ChevronDown, ChevronRight, FileWarning, BookHeart, Luggage, Maximize2, TrainFront, Utensils, MapPin, Navigation, Plane, Shirt, TriangleAlert } from 'lucide-react'
 import type { Tab } from '../App'
 import { useItems, useTrips } from '../lib/db'
 import { addDays, diffDays, longDate, nowMinutes, shortDate, sortMinutes } from '../lib/dates'
@@ -18,6 +18,7 @@ import { ShowCard } from '../components/ShowCard'
 import { BookingCard, BookingDetailSheet, missingNights } from './Bookings'
 import { PlanSheet, sortPlans, whenLabel, type PlanEdit } from './Plans'
 import { TripPicker } from './TripPicker'
+import { closesDay } from '../lib/dayEnd'
 
 export function TodayScreen({ go }: { go: (t: Tab, date?: string) => void }) {
   const ctx = useTrip()
@@ -94,6 +95,19 @@ function Before({
   const dday = diffDays(today, t.start)
   const missing = missingNights(bookings, t.start, t.end)
   const emptyDays = days.filter((d) => !(plans ?? []).some((p) => p.data.date === d))
+  // 마지막 일정이 숙소(·공항·집)가 아닌 날: 동선이 숙소로 끝나야 하루가 닫힌다고 봄
+  const openDays = useMemo(() => {
+    const lodgings: Array<{ lat: number; lng: number }> = []
+    for (const b of bookings ?? []) if (b.data.type === 'hotel' && b.data.place?.lat != null && b.data.place?.lng != null) lodgings.push({ lat: b.data.place.lat, lng: b.data.place.lng })
+    for (const p of plans ?? []) if (p.data.category === 'stay' && p.data.place?.lat != null && p.data.place?.lng != null) lodgings.push({ lat: p.data.place.lat, lng: p.data.place.lng })
+    const out: Array<{ date: string; plan: Item<'plan'> }> = []
+    for (const d of days) {
+      const list = sortPlans((plans ?? []).filter((p) => p.data.date === d))
+      const last = list[list.length - 1]
+      if (last && !closesDay(last.data, lodgings)) out.push({ date: d, plan: last })
+    }
+    return out
+  }, [plans, bookings, days])
   const packDone = (packs ?? []).filter((p) => p.data.done).length
   const toBuy = (packs ?? []).filter((p) => p.data.toBuy && !p.data.done).length
   const next = [...(bookings ?? [])].filter((b) => b.data.date >= today).sort((a, b) => a.data.date.localeCompare(b.data.date))[0]
@@ -173,6 +187,26 @@ function Before({
             )}
           </div>
           {gaps.moves.length > 0 && <TriangleAlert className="size-5 text-warn" />}
+          <ChevronRight className="size-5 text-faint" />
+        </button>
+        <button onClick={() => go('plans', openDays[0]?.date || t.start)} className="flex w-full items-center gap-3 py-3 text-left">
+          <CatDot icon={MoonStar} color={openDays.length ? '#b7791f' : '#5b4fa3'} size={38} />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{openDays.length ? `마지막 일정이 숙소가 아닌 날 ${openDays.length}일` : '모든 날이 숙소(공항·집)로 끝나요'}</p>
+            {openDays.length ? (
+              <ul className="mt-0.5 text-[13px] text-sub">
+                {openDays.slice(0, 4).map((o) => (
+                  <li key={o.date} className="truncate">
+                    {shortDate(o.date)} · {o.plan.data.title || o.plan.data.place?.name}
+                  </li>
+                ))}
+                {openDays.length > 4 && <li>외 {openDays.length - 4}일</li>}
+              </ul>
+            ) : (
+              <p className="text-[13px] text-sub">하루의 동선이 숙소로 닫혀요</p>
+            )}
+          </div>
+          {openDays.length > 0 && <TriangleAlert className="size-5 text-warn" />}
           <ChevronRight className="size-5 text-faint" />
         </button>
         <button onClick={() => go('plans', gaps.food[0]?.data.date || t.start)} className="flex w-full items-center gap-3 py-3 text-left">

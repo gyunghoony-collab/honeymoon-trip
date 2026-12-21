@@ -9,6 +9,7 @@ import { cityCenter } from '../lib/live'
 import { useTrip } from '../lib/trip'
 import { useBackSteps } from '../lib/back'
 import { useWide } from '../lib/wide'
+import { numberPins } from '../lib/pins'
 import { DayMap } from '../components/DayMap'
 import type { Item, Place, Plan, PlanCategory, Prep, Slot } from '../lib/types'
 import { Header } from '../components/Header'
@@ -97,6 +98,8 @@ export function PlansScreen({ focus }: { focus?: string }) {
 
   const date = sel === WISH ? '' : sel
   const list = useMemo(() => sortPlans((plans ?? []).filter((p) => p.data.date === date)), [plans, date])
+  const pinNo = useMemo(() => numberPins(list), [list])
+  const pinColor = date ? DAY_COLORS[(dayNo(date) - 1 + DAY_COLORS.length) % DAY_COLORS.length] : '#7a6d5e'
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
   const onDragEnd = (e: DragEndEvent) => {
     if (!e.over || e.active.id === e.over.id) return
@@ -253,6 +256,9 @@ export function PlansScreen({ focus }: { focus?: string }) {
                     key={p.id}
                     item={p}
                     last={i === list.length - 1}
+                    pinNo={date ? pinNo.get(p.id) : undefined}
+                    pinColor={pinColor}
+                    hot={hover === p.id}
                     onClick={() => setEdit({ id: p.id, data: p.data })}
                     onHover={wide ? (on) => setHover(on ? p.id : null) : undefined}
                     onShow={() => setShowPlace(p.data.place ?? null)}
@@ -273,6 +279,7 @@ export function PlansScreen({ focus }: { focus?: string }) {
             list={list}
             color={date ? DAY_COLORS[(dayNo(date) - 1 + DAY_COLORS.length) % DAY_COLORS.length] : '#7a6d5e'}
             hoverId={hover}
+            onHover={setHover}
             onPick={(p) => setEdit({ id: p.id, data: p.data })}
             label={date ? `${dayNo(date)}일차 ${cityOf(date)}`.trim() : '가고 싶은 곳'}
           />
@@ -290,7 +297,7 @@ export function PlansScreen({ focus }: { focus?: string }) {
   )
 }
 
-function PlanRow({ item, last, onClick, onHover, onShow }: { item: Item<'plan'>; last: boolean; onClick: () => void; onHover?: (on: boolean) => void; onShow?: () => void }) {
+function PlanRow({ item, last, pinNo, pinColor, hot, onClick, onHover, onShow }: { item: Item<'plan'>; last: boolean; pinNo?: number; pinColor?: string; hot?: boolean; onClick: () => void; onHover?: (on: boolean) => void; onShow?: () => void }) {
   const p = item.data
   const cat = PLAN_CATS[p.category] ?? PLAN_CATS.etc
   const when = whenLabel(p)
@@ -310,7 +317,7 @@ function PlanRow({ item, last, onClick, onHover, onShow }: { item: Item<'plan'>;
         <span className="absolute top-[18px] z-[1] size-3 rounded-full ring-4 ring-bg" style={{ background: cat.color }} />
         {!last && <span className="absolute top-6 bottom-[-18px] w-0.5 bg-line" />}
       </div>
-      <div onClick={onClick} className="plan-card press mb-2.5 min-w-0 flex-1 cursor-pointer rounded-[20px] bg-card p-3.5 shadow-card">
+      <div onClick={onClick} className={cx('plan-card press mb-2.5 min-w-0 flex-1 cursor-pointer rounded-[20px] bg-card p-3.5 shadow-card', hot && 'ring-2 ring-accent')}>
         <div className="flex items-start gap-2">
           <button
             ref={setActivatorNodeRef}
@@ -322,6 +329,11 @@ function PlanRow({ item, last, onClick, onHover, onShow }: { item: Item<'plan'>;
           >
             <GripVertical className="size-4" />
           </button>
+          {pinNo != null && (
+            <span className="num-pin mt-px shrink-0" title={`지도 ${pinNo}번 핀`} aria-label={`지도 ${pinNo}번`} style={{ background: pinColor, width: 24, height: 24, fontSize: 12 }}>
+              {pinNo}
+            </span>
+          )}
           <div className="min-w-0 flex-1">
             <p className={cx('text-[16px] leading-snug font-bold', p.done && 'text-faint line-through')}>{p.title || p.place?.name || '제목 없음'}</p>
             {p.place?.name && p.place.name !== p.title && (

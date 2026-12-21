@@ -1,21 +1,24 @@
 // 지도: 일차별 색깔 번호 핀과 이동 순서 선. 핀을 누르면 아래에 카드 → 구글맵 길찾기
 import { useEffect, useMemo, useState } from 'react'
 import L from 'leaflet'
-import { MapContainer, Marker, Polyline, TileLayer, CircleMarker, useMap } from 'react-leaflet'
-import { LocateFixed, MapPinOff, Navigation, Pencil, X } from 'lucide-react'
+import { MapContainer, Marker, Polyline, TileLayer, CircleMarker, Tooltip, useMap } from 'react-leaflet'
+import { ChevronLeft, LocateFixed, MapPinOff, Navigation, Pencil, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useItems } from '../lib/db'
 import { shortDate } from '../lib/dates'
 import { DAY_COLORS, directionsUrl } from '../lib/labels'
 import { useTrip } from '../lib/trip'
 import type { Item } from '../lib/types'
+import { groupLabel, groupPins, type Pin, type PinGroup } from '../lib/pins'
 import { Header } from '../components/Header'
 import { useTiles } from '../lib/tiles'
 import { Btn, Chips, Sheet } from '../components/ui'
 import { PlanSheet, sortPlans, whenLabel, type PlanEdit } from './Plans'
 import { AutoPlacesSheet, usePlacesToFind } from '../components/AutoPlaces'
 
-export type Pin = { item: Item<'plan'>; n: number; color: string; lat: number; lng: number }
+export type { Pin }
+// 마우스를 쓸 수 있는 화면(컴퓨터)에서만 말풍선을 띄움 (휴대폰은 눌러서 아래 카드로 봄)
+const canHover = () => typeof matchMedia === 'function' && matchMedia('(hover: hover)').matches
 let lastFilter: string | undefined
 
 export function MapScreen() {
@@ -27,6 +30,7 @@ export function MapScreen() {
     lastFilter = filter
   }, [filter])
   const [sel, setSel] = useState<Pin | null>(null)
+  const [selGroup, setSelGroup] = useState<PinGroup | null>(null)
   const [edit, setEdit] = useState<PlanEdit | null>(null)
   const [me, setMe] = useState<[number, number] | null>(null)
 
@@ -35,7 +39,7 @@ export function MapScreen() {
   const [missingOpen, setMissingOpen] = useState(false)
   const [autoOpen, setAutoOpen] = useState(false)
   const toFind = usePlacesToFind(plans)
-  const { pins, lines, noPlace } = useMemo(() => {
+  const { pins, groups, lines, noPlace } = useMemo(() => {
     const pins: Pin[] = []
     const lines: Array<{ color: string; pts: [number, number][] }> = []
     const noPlace: Item<'plan'>[] = []
@@ -56,7 +60,7 @@ export function MapScreen() {
       }
       if (d && pts.length > 1) lines.push({ color: colorOf(d), pts })
     }
-    return { pins, lines, noPlace }
+    return { pins, groups: groupPins(pins), lines, noPlace }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plans, filter, days])
 
@@ -79,7 +83,7 @@ export function MapScreen() {
     <div className="flex h-full flex-col">
       <Header title="지도" sub={filter === 'all' ? '모든 일정' : filter === 'wish' ? '날짜 안 정한 곳' : shortDate(filter)} />
       <div className="shrink-0 px-5 pb-2 lg:px-8">
-        <Chips value={filter} options={options} onChange={(v) => (setFilter(v), setSel(null))} scroll />
+        <Chips value={filter} options={options} onChange={(v) => (setFilter(v), setSel(null), setSelGroup(null))} scroll />
       </div>
       <div className="relative isolate min-h-0 flex-1">
         <MapContainer center={[45.46, 9.19]} zoom={5} zoomControl={false} className="h-full w-full" attributionControl>
@@ -87,14 +91,20 @@ export function MapScreen() {
           {lines.map((l, i) => (
             <Polyline key={i} positions={l.pts} pathOptions={{ color: l.color, weight: 3, opacity: 0.7, dashArray: '6 6' }} />
           ))}
-          {pins.map((p) => (
+          {groups.map((g) => (
             <Marker
-              key={p.item.id}
-              position={[p.lat, p.lng]}
-              icon={pinIcon(p, sel?.item.id === p.item.id)}
-              eventHandlers={{ click: () => setSel(p) }}
-              zIndexOffset={sel?.item.id === p.item.id ? 1000 : 0}
-            />
+              key={g.id}
+              position={[g.lat, g.lng]}
+              icon={groupIcon(g, selGroup?.id === g.id)}
+              eventHandlers={{ click: () => (setSelGroup(g), setSel(g.pins.length === 1 ? g.pins[0] : null)) }}
+              zIndexOffset={selGroup?.id === g.id ? 1000 : 0}
+            >
+              {g.pins.length > 1 && canHover() && (
+                <Tooltip direction="top" offset={[0, -16]}>
+                  <PinLines group={g} />
+                </Tooltip>
+              )}
+            </Marker>
           ))}
           {me && <CircleMarker center={me} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2f7cf6', fillOpacity: 1 }} />}
           <FitBounds pins={pins} me={me} filter={filter} />
@@ -107,15 +117,45 @@ export function MapScreen() {
         >
           <LocateFixed className="size-5" />
         </button>
-        {(noPlace.length > 0 || toFind.length > 0) && !sel && (
+        {(noPlace.length > 0 || toFind.length > 0) && !sel && !selGroup && (
           <div className="pointer-events-none absolute inset-x-0 bottom-4 z-[500] flex justify-center">
             <button onClick={() => setMissingOpen(true)} className="press pointer-events-auto flex h-10 items-center gap-1.5 rounded-full bg-card px-4 text-[14px] font-semibold text-ink shadow-card">
               <MapPinOff className="size-4 text-warn" /> 위치 없는 장소 {Math.max(noPlace.length, toFind.length)}곳 · 찾아 넣기
             </button>
           </div>
         )}
+        {!sel && selGroup && selGroup.pins.length > 1 && (
+          <div className="absolute inset-x-3 bottom-3 z-[500] mx-auto max-h-[60%] max-w-xl overflow-y-auto rounded-[22px] bg-card p-4 shadow-lg fade-up">
+            <div className="mb-2 flex items-center gap-2">
+              <p className="flex-1 text-[15px] font-bold">같은 장소 일정 {selGroup.pins.length}개 · {groupLabel(selGroup)}번</p>
+              <button aria-label="닫기" onClick={() => setSelGroup(null)} className="grid size-9 place-items-center text-faint">
+                <X className="size-5" />
+              </button>
+            </div>
+            <ul className="divide-y divide-line">
+              {selGroup.pins.map((p) => (
+                <li key={p.item.id}>
+                  <button onClick={() => setSel(p)} className="press flex w-full items-center gap-3 py-2.5 text-left">
+                    <span className="num-pin shrink-0" style={{ background: p.color }}>
+                      {p.item.data.date ? p.n : '♥'}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold">{p.item.data.title || p.item.data.place?.name}</span>
+                      <span className="block text-[13px] text-sub">{pinMeta(p, spansDays(selGroup))}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {sel && (
           <div className="absolute inset-x-3 bottom-3 z-[500] mx-auto max-w-xl rounded-[22px] bg-card p-4 shadow-lg fade-up">
+            {selGroup && selGroup.pins.length > 1 && (
+              <button onClick={() => setSel(null)} className="press mb-2 flex items-center gap-1 text-[13px] font-semibold text-accent">
+                <ChevronLeft className="size-4" /> 같은 장소 일정 {selGroup.pins.length}개 · {groupLabel(selGroup)}번 목록
+              </button>
+            )}
             <div className="flex items-start gap-3">
               <span className="num-pin shrink-0" style={{ background: sel.color }}>
                 {sel.item.data.date ? sel.n : '♥'}
@@ -127,7 +167,7 @@ export function MapScreen() {
                 <p className="truncate text-[17px] font-bold">{sel.item.data.title}</p>
                 {sel.item.data.place?.name !== sel.item.data.title && <p className="truncate text-[14px] text-sub">{sel.item.data.place?.name}</p>}
               </div>
-              <button aria-label="닫기" onClick={() => setSel(null)} className="grid size-9 place-items-center text-faint">
+              <button aria-label="닫기" onClick={() => (setSel(null), setSelGroup(null))} className="grid size-9 place-items-center text-faint">
                 <X className="size-5" />
               </button>
             </div>
@@ -187,21 +227,45 @@ export function MapScreen() {
 }
 
 const iconCache = new Map<string, L.DivIcon>()
-export function pinIcon(p: Pin, on: boolean) {
-  const label = p.item.data.date ? String(p.n) : '♥'
-  const key = `${p.color}-${label}-${on}`
+/** 핀 모양: 하나면 동그라미 "3", 겹치면 알약 모양 "1·2". 날짜가 섞이면 색을 나란히 칠함 */
+export function groupIcon(g: PinGroup, on: boolean) {
+  const label = groupLabel(g)
+  const colors = [...new Set(g.pins.map((p) => p.color))]
+  const bg = colors.length > 1 ? `linear-gradient(90deg,${colors.map((c, i) => `${c} ${(i / colors.length) * 100}% ${((i + 1) / colors.length) * 100}%`).join(',')})` : colors[0]
+  const key = `${bg}-${label}-${on}`
   let icon = iconCache.get(key)
   if (!icon) {
-    const size = on ? 36 : 28
+    const h = on ? 36 : 28
+    const w = Math.max(h, Math.round(14 + label.length * (on ? 9.5 : 8)))
     icon = L.divIcon({
       className: '',
-      html: `<div class="num-pin" style="background:${p.color};width:${size}px;height:${size}px;font-size:${on ? 15 : 13}px">${label}</div>`,
-      iconSize: [size, size],
-      iconAnchor: [size / 2, size / 2],
+      html: `<div class="num-pin" style="background:${bg};width:${w}px;height:${h}px;font-size:${on ? 15 : 13}px;white-space:nowrap">${label}</div>`,
+      iconSize: [w, h],
+      iconAnchor: [w / 2, h / 2],
     })
     iconCache.set(key, icon)
   }
   return icon
+}
+
+export const spansDays = (g: PinGroup) => new Set(g.pins.map((p) => p.item.data.date)).size > 1
+/** "10:00 · 인천공항" 같은 보조 줄 (날짜가 섞인 묶음이면 앞에 날짜) */
+export function pinMeta(p: Pin, withDay: boolean) {
+  const d = p.item.data
+  return [withDay ? (d.date ? shortDate(d.date) : '날짜 미정') : '', whenLabel(d) || '시간 미정'].filter(Boolean).join(' · ')
+}
+/** 말풍선 한 줄씩: "1번 · 10:00 · 제목" */
+export function PinLines({ group }: { group: PinGroup }) {
+  const withDay = spansDays(group)
+  return (
+    <div className="space-y-0.5 text-[13px]">
+      {group.pins.map((p) => (
+        <div key={p.item.id} className="whitespace-nowrap">
+          <b>{p.item.data.date ? `${p.n}번` : '♥'}</b> · {pinMeta(p, withDay)} · {p.item.data.title || p.item.data.place?.name}
+        </div>
+      ))}
+    </div>
+  )
 }
 
 function FitBounds({ pins, me, filter }: { pins: Pin[]; me: [number, number] | null; filter: string }) {

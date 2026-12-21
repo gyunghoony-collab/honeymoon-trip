@@ -1,25 +1,26 @@
 // 컴퓨터 화면의 일정 옆에 붙는 하루 지도: 그날 장소를 순서 번호로 보여 주고, 누르면 그 일정을 엽니다.
 import { useEffect, useMemo } from 'react'
 import L from 'leaflet'
-import { MapContainer, Marker, Polyline, TileLayer, Tooltip, ZoomControl, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, ZoomControl, useMap } from 'react-leaflet'
 import { MapPinOff } from 'lucide-react'
 import type { Item } from '../lib/types'
 import { useTiles } from '../lib/tiles'
-import { pinIcon, type Pin } from '../screens/MapView'
+import { groupIcon, pinMeta, PinLines, type Pin } from '../screens/MapView'
+import { groupPins, numberPins } from '../lib/pins'
 
-export function DayMap({ list, color, hoverId, onPick, label }: { list: Item<'plan'>[]; color: string; hoverId?: string | null; onPick: (p: Item<'plan'>) => void; label: string }) {
+export function DayMap({ list, color, hoverId, onPick, onHover, label }: { list: Item<'plan'>[]; color: string; hoverId?: string | null; onPick: (p: Item<'plan'>) => void; onHover?: (id: string | null) => void; label: string }) {
   const tiles = useTiles()
   const pins = useMemo(() => {
+    const no = numberPins(list)
     const out: Pin[] = []
-    let n = 0
     for (const p of list) {
       const pl = p.data.place
       if (pl?.lat == null || pl?.lng == null) continue
-      n++
-      out.push({ item: p, n, color, lat: pl.lat, lng: pl.lng })
+      out.push({ item: p, n: no.get(p.id)!, color, lat: pl.lat, lng: pl.lng })
     }
     return out
   }, [list, color])
+  const groups = useMemo(() => groupPins(pins), [pins])
   const noPlace = list.length - pins.length
 
   return (
@@ -27,13 +28,53 @@ export function DayMap({ list, color, hoverId, onPick, label }: { list: Item<'pl
       <MapContainer center={[45.46, 9.19]} zoom={5} zoomControl={false} className="h-full w-full" attributionControl>
         <TileLayer key={tiles.url} url={tiles.url} subdomains={tiles.subdomains} crossOrigin="anonymous" maxZoom={tiles.maxZoom} attribution={tiles.attribution} />
         {pins.length > 1 && <Polyline positions={pins.map((p) => [p.lat, p.lng] as [number, number])} pathOptions={{ color, weight: 3, opacity: 0.7, dashArray: '6 6' }} />}
-        {pins.map((p) => (
-          <Marker key={p.item.id} position={[p.lat, p.lng]} icon={pinIcon(p, hoverId === p.item.id)} zIndexOffset={hoverId === p.item.id ? 1000 : 0} eventHandlers={{ click: () => onPick(p.item) }}>
-            <Tooltip direction="top" offset={[0, -14]}>
-              {p.n}. {p.item.data.title}
-            </Tooltip>
-          </Marker>
-        ))}
+        {groups.map((g) => {
+          const on = g.pins.some((p) => p.item.id === hoverId)
+          const multi = g.pins.length > 1
+          return (
+            <Marker
+              key={g.id}
+              position={[g.lat, g.lng]}
+              icon={groupIcon(g, on)}
+              zIndexOffset={on ? 1000 : 0}
+              eventHandlers={multi ? {} : { click: () => onPick(g.pins[0].item), mouseover: () => onHover?.(g.pins[0].item.id), mouseout: () => onHover?.(null) }}
+            >
+              {multi ? (
+                <>
+                  <Tooltip direction="top" offset={[0, -16]}>
+                    <PinLines group={g} />
+                  </Tooltip>
+                  <Popup closeButton={false} offset={[0, -10]}>
+                    <div className="min-w-[200px]">
+                      <p className="mb-1 text-[12px] font-semibold text-sub">같은 장소 일정 {g.pins.length}개</p>
+                      {g.pins.map((p) => (
+                        <button
+                          key={p.item.id}
+                          onClick={() => onPick(p.item)}
+                          onMouseEnter={() => onHover?.(p.item.id)}
+                          onMouseLeave={() => onHover?.(null)}
+                          className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5 text-left hover:bg-black/5"
+                        >
+                          <span className="num-pin shrink-0" style={{ background: p.color, width: 24, height: 24, fontSize: 12 }}>
+                            {p.n}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[14px] font-semibold">{p.item.data.title || p.item.data.place?.name}</span>
+                            <span className="block text-[12px] text-sub">{p.n}번 · {pinMeta(p, false)}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </Popup>
+                </>
+              ) : (
+                <Tooltip direction="top" offset={[0, -14]}>
+                  {g.pins[0].n}번 · {g.pins[0].item.data.title}
+                </Tooltip>
+              )}
+            </Marker>
+          )
+        })}
         <ZoomControl position="bottomright" />
         <Fit pins={pins} />
       </MapContainer>

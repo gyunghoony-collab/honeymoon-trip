@@ -25,6 +25,7 @@ import { cityPoint, familyHtml, familyOk, familySettings, fetchWeather, updateFa
 import { pickTrip, zonedEpoch } from './widget.ts'
 import { whereAt } from './where.ts'
 import { localNow } from './reminders.ts'
+import { parseGoogleUrl } from './mapsUrl.ts'
 
 const PROD = process.env.NODE_ENV === 'production'
 const DIST = join(process.cwd(), 'dist')
@@ -207,35 +208,6 @@ async function photon(q: string, limit = 8, near?: { lat: number; lon: number })
   })
 }
 
-function parseGoogleUrl(u: string): Partial<Place> {
-  let url = u
-  try {
-    const parsed = new URL(u)
-    if (parsed.hostname.startsWith('consent.')) url = parsed.searchParams.get('continue') || u
-  } catch {}
-  const out: Partial<Place> = {}
-  const name = /\/maps\/place\/([^/@?]+)/.exec(url)
-  if (name) out.name = decodeURIComponent(name[1].replace(/\+/g, ' '))
-  const precise = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(url)
-  const at = /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(url)
-  const m = precise || at
-  if (m) {
-    out.lat = Number(m[1])
-    out.lng = Number(m[2])
-  }
-  try {
-    const q = new URL(url).searchParams.get('q') || new URL(url).searchParams.get('query')
-    if (q) {
-      const ll = /^(-?\d+\.\d+),\s*(-?\d+\.\d+)$/.exec(q)
-      if (ll && out.lat == null) {
-        out.lat = Number(ll[1])
-        out.lng = Number(ll[2])
-      } else if (!ll && !out.name) out.name = q
-    }
-  } catch {}
-  return out
-}
-
 app.post('/api/resolve', async (c) => {
   const body = z.object({ text: z.string().max(2000) }).safeParse(await c.req.json().catch(() => null))
   if (!body.success) return c.json({ error: 'invalid' }, 400)
@@ -245,9 +217,12 @@ app.post('/api/resolve', async (c) => {
   const lines = text.replace(link ?? '', '').split('\n').map((s) => s.trim()).filter(Boolean)
   let place: Partial<Place> = {}
   if (link) {
-    try {
+    // 이미 이름과 좌표가 다 들어 있는 긴 주소는 인터넷으로 다시 열지 않고 바로 읽음 (빠름). 짧은 주소(maps.app.goo.gl)만 열어서 풀어 봄
+    const pre = parseGoogleUrl(link)
+    place = pre
+    if (!(pre.name && pre.lat != null)) try {
       const r = await fetch(link, { redirect: 'follow', headers: UA, signal: AbortSignal.timeout(8000) })
-      place = parseGoogleUrl(r.url)
+      place = { ...pre, ...parseGoogleUrl(r.url) }
       if (place.lat == null) {
         // 링크가 짧은 주소로만 끝났다면 본문 안의 좌표를 찾아봄
         const html = await r.text()
