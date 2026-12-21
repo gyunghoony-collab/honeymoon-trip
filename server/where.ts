@@ -118,3 +118,18 @@ export function whereAt(b: TripBundle, at: Date, domestic: boolean): Where {
   return { phase: 'there', city, tz: z.tz, country: z.flag }
 }
 const zoneOfLeg = (city: string, tz: string, domestic: boolean) => ({ tz, country: zoneOf(city, domestic).flag })
+
+/** 그 날짜·시각(분)에 적힌 일정 시간이 어느 시간대 기준인지. 이동하는 날엔 출발 전은 출발지, 이후는 도착지 */
+export function tzOfPlan(b: TripBundle, date: string, min: number, domestic: boolean): string {
+  const t = b.trip
+  const to = cityOf(b, date)
+  const tz = zoneOf(to, domestic).tz
+  if (domestic) return tz
+  const prev = date <= t.start ? HOME : cityOf(b, addDays(date, -1))
+  if (prev && to && prev !== to) {
+    const fz = zoneOf(prev, domestic).tz
+    const mv = pickMove(b, date)
+    if (fz && tz && mv && min <= mv.start) return fz
+  }
+  return tz
+}

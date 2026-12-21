@@ -79,7 +79,7 @@ export function statusAt(b: TripBundle, date: string, min: number, rules: Contac
   }
   const span = busySpans(b, date, rules).find((s) => s.start <= min && min < s.end)
   if (span) {
-    const tail = span.kind === 'busy' ? `${span.title} 중 · 문자·카톡을 남겨 주세요\n예상 종료 ${fmtClock(span.end)}` : `${span.title} (${fmtClock(span.start)} ~ ${fmtClock(span.end)})\n${span.icon === '✈️' ? '도착하면 먼저 연락할게요' : '문자는 괜찮지만 전화는 끊길 수 있어요'}`
+    const tail = span.kind === 'busy' ? `${span.title} 중 · 문자·카톡을 남겨 주세요\n예상 종료 현지 ${fmtClock(span.end)}` : `${span.title} (${fmtClock(span.start)} ~ ${fmtClock(span.end)})\n${span.icon === '✈️' ? '도착하면 먼저 연락할게요' : '문자는 괜찮지만 전화는 끊길 수 있어요'}`
     return { kind: span.kind === 'busy' ? 'busy' : span.icon === '✈️' ? 'flight' : 'move', icon: span.icon, title: span.head, sub: tail, until: span.end }
   }
   if (min >= rules.textAfter * 60) {
@@ -100,7 +100,7 @@ export function dayNote(b: TripBundle, date: string, rules: ContactRules): strin
   const names = [...new Set(spans.map((s) => s.title))].slice(0, 3).join('·')
   const from = spans[0].start
   const to = spans[spans.length - 1].end
-  return `오늘은 ${names} 일정이 있어 ${fmtClock(from)}~${fmtClock(to)}쯤엔 바쁠 것 같아요.`
+  return `오늘은 ${names} 일정이 있어 현지 ${fmtClock(from)}~${fmtClock(to)}쯤엔 바쁠 것 같아요.`
 }
 
 export { addDays, SLOT_MIN }

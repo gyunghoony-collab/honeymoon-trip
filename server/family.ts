@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto'
 import { getMeta, setMeta } from './db.ts'
 import { addDays, diffDays, localNow, type PlanData, type TripBundle } from './reminders.ts'
 import { cityOf, pickTrip, zonedEpoch } from './widget.ts'
-import { whereAt, type Where } from './where.ts'
+import { tzOfPlan, whereAt, type Where } from './where.ts'
 import { DEFAULT_RULES, barKind, busySpans, dayNote, fmtClock, statusAt, type ContactRules, type Status } from './contact.ts'
 
 export type FamilySettings = ContactRules & {
@@ -44,7 +44,19 @@ const toMin = (t: string) => {
   return h * 60 + (m || 0)
 }
 const startOf = (p: PlanData) => (p.time ? toMin(p.time) : p.slot && SLOT[p.slot] ? SLOT[p.slot][0] : 24 * 60 + 1)
-const whenOf = (p: PlanData) => (p.time ? fmtClock(toMin(p.time)) : (p.slot && SLOT[p.slot]?.[1]) || '')
+/** 일정 시각: 한국 시각을 크게(main), 현지 시각은 작은 회색(sub). 한국에 있을 땐 그대로, 시간이 없으면 오전·오후·저녁만 */
+function timeCell(b: TripBundle, p: PlanData, domestic: boolean): { main: string; sub: string; day: string } {
+  if (!p.time) {
+    const w = (p.slot && SLOT[p.slot]?.[1]) || ''
+    return { main: w && !domestic ? `현지 ${w}` : w, sub: '', day: '' }
+  }
+  const min = toMin(p.time)
+  const tz = tzOfPlan(b, p.date, min, domestic)
+  if (!tz || tz === 'Asia/Seoul') return { main: fmtClock(min), sub: '', day: '' }
+  const k = localNow('Asia/Seoul', new Date(zonedEpoch(p.date, min, tz)))
+  const day = k.date > p.date ? '다음 날 ' : k.date < p.date ? '전날 ' : ''
+  return { main: fmtClock(k.min), day: day.trim(), sub: `현지 ${fmtClock(min)}` }
+}
 const WD = ['일', '월', '화', '수', '목', '금', '토']
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))} (${WD[new Date(d + 'T00:00:00Z').getUTCDay()]})`
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
@@ -127,6 +139,9 @@ export function familyHtml(bundles: TripBundle[], names: string[], set: FamilySe
   const plansOf = (d: string) => b.plans.filter((p) => p.date === d).sort((x, y) => startOf(x) - startOf(y))
   const abroad = !!z.tz && z.tz !== 'Asia/Seoul'
   const korea = localNow('Asia/Seoul', at)
+  const tc = (p: PlanData) => timeCell(b, p, domestic)
+  const tcText = (p: PlanData) => { const c = tc(p); return c.sub ? `한국 ${c.day ? `${c.day} ` : ''}${c.main} (${c.sub})` : c.main }
+  const small = (p: PlanData) => { const c = tc(p); return c.sub ? `<small>${esc(c.day ? `${c.day} · ${c.sub}` : c.sub)}</small>` : '' }
   const KIND_ICON = { flight: '✈️', train: '🚄', bus: '🚌', car: '🚗' } as const
 
   let head = ''
@@ -159,12 +174,12 @@ export function familyHtml(bundles: TripBundle[], names: string[], set: FamilySe
         const sp = p && shortSpan(p.title || p.place?.name || '일정')
         return sp ? `<span class="pill ${sp.kind === 'move' ? 'p-y' : 'p-y'}">${sp.kind === 'move' ? '이동' : '관람'} 중에는 전화 어려워요</span>` : ''
       }
-      head += `<section class="card now">${cur ? `<p class="lab">지금 하는 일정</p><p class="now-t">${esc(cur.title || cur.place?.name)}</p><p class="sm">${esc(whenOf(cur))}${cur.place?.name && cur.place.name !== cur.title ? ` · ${esc(cur.place.name)}` : ''}</p>` : ''}${next ? `<p class="lab" ${cur ? 'style="margin-top:12px"' : ''}>다음</p><p class="nx">${esc(whenOf(next))} ${esc(next.title || next.place?.name)} ${tag(next)}</p>` : ''}</section>`
+      head += `<section class="card now">${cur ? `<p class="lab">지금 하는 일정</p><p class="now-t">${esc(cur.title || cur.place?.name)}</p><p class="sm">${esc(tcText(cur))}${cur.place?.name && cur.place.name !== cur.title ? ` · ${esc(cur.place.name)}` : ''}</p>` : ''}${next ? `<p class="lab" ${cur ? 'style="margin-top:12px"' : ''}>다음</p><p class="nx">${esc(tcText(next))} ${esc(next.title || next.place?.name)} ${tag(next)}</p>` : ''}</section>`
     }
     // 오늘 하루 흐름
     if (list.length) {
-      head += `<section class="card"><p class="lab" style="margin-bottom:6px">오늘 하루</p><div class="tl">${list
-        .map((p) => `<div class="t">${esc(whenOf(p))}</div><div class="x${isDone(p) ? ' done' : p === cur ? ' cur' : ''}">${p === cur ? '<b>' : ''}${esc(p.title || p.place?.name)}${p === cur ? '</b>' : ''}</div>`)
+      head += `<section class="card"><p class="lab" style="margin-bottom:6px">오늘 하루${domestic ? '' : ' <span class="hint">한국 시각 · 작은 회색은 현지 시각</span>'}</p><div class="tl">${list
+        .map((p) => `<div class="t">${esc(tc(p).main)}${small(p)}</div><div class="x${isDone(p) ? ' done' : p === cur ? ' cur' : ''}">${p === cur ? '<b>' : ''}${esc(p.title || p.place?.name)}${p === cur ? '</b>' : ''}</div>`)
         .join('')}</div>${set.showStatus ? `<p class="sm" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">📌 ${esc(dayNote(b, today, rules))}</p>` : ''}</section>`
     }
     // 한국 시간으로 연락하기 좋은 때
@@ -219,14 +234,14 @@ export function familyHtml(bundles: TripBundle[], names: string[], set: FamilySe
       return `<details class="day${isToday ? ' today' : ''}" ${(during ? isToday : i === 0 && today < t.start) ? 'open' : ''}>
         <summary><span class="dn">${i + 1}일차</span> ${md(d)} <b>${esc(c)}</b>${prev && c && prev !== c ? ` <span class="mv">← ${esc(prev)}</span>` : ''}${isToday ? ' <span class="tg">오늘</span>' : ''}</summary>
         ${mv.map((x) => `<p class="row move">${MOVE[x.type]} ${esc(x.title)}${x.time ? ` · ${esc(x.time)}` : ''}</p>`).join('')}
-        ${ps.length ? ps.map((p) => `<p class="row${p.done ? ' done' : ''}"><span class="w">${esc(p.time || (p.slot && SLOT[p.slot]?.[1]) || '')}</span>${esc(p.title || p.place?.name)}</p>`).join('') : '<p class="row empty">자유 시간</p>'}
+        ${ps.length ? ps.map((p) => `<p class="row${p.done ? ' done' : ''}"><span class="w">${esc(tc(p).main)}${small(p)}</span>${esc(p.title || p.place?.name)}</p>`).join('') : '<p class="row empty">자유 시간</p>'}
         ${h ? `<p class="row hotel">🏨 ${esc(h.title)}${h.place?.address ? ` <span class="sm">${esc(h.place.address)}</span>` : ''}</p>` : ''}
       </details>`
     })
     .join('')
 
   const body = `<header><div class="logo">🎟️</div><h1>${esc(couple)}의 ${esc(t.name)}</h1><p class="sm">${md(t.start)} ~ ${md(t.end)} · ${nights}박 ${nights + 1}일${route ? ` · ${esc(route)}` : ''}</p></header>
-    ${head}<h2>날짜별 일정</h2>${dayHtml}
+    ${head}<h2>날짜별 일정${domestic ? '' : ' <span class="hint">한국 시각 · 작은 회색은 현지 시각</span>'}</h2>${dayHtml}
     <p class="foot">보기 전용 화면이에요 · 예약번호·경비 등은 보이지 않아요<br>5분마다 새로 고쳐져요</p>`
   return page(`${couple}의 ${t.name}`, body)
 }
@@ -248,13 +263,13 @@ header{text-align:center;margin-bottom:16px}.logo{font-size:34px}h1{font-size:21
 .card{background:var(--card);border-radius:20px;padding:15px;margin-bottom:10px;box-shadow:0 2px 12px #3c281412}
 .now{border:2px solid var(--ac)}.lab{font-size:12.5px;font-weight:700;color:var(--ac);margin:0}.now-t{font-size:20px;font-weight:800;margin:2px 0}.nx{font-weight:700;margin:2px 0}
 .pill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 8px;margin-left:4px}.p-y{background:#fbf0dc;color:#b7791f}
-.tl{display:grid;grid-template-columns:92px 1fr;font-size:14px}.tl .t{white-space:nowrap}.tl .t{color:var(--sub);font-weight:700;padding:6px 0}.tl .x{padding:6px 0 6px 14px;border-left:2px solid var(--line);position:relative}
+.tl{display:grid;grid-template-columns:142px 1fr;font-size:14px}.tl .t{white-space:nowrap}.tl .t small,.row .w small{display:block;font-size:11.5px;font-weight:500;color:#a1978b;margin-top:-1px}.hint{font-size:11.5px;font-weight:500;color:#a1978b;margin-left:4px}.tl .t{color:var(--sub);font-weight:700;padding:6px 0}.tl .x{padding:6px 0 6px 14px;border-left:2px solid var(--line);position:relative}
 .tl .x:before{content:'';position:absolute;left:-6px;top:11px;width:10px;height:10px;border-radius:50%;background:#d8cfc3}.tl .cur:before{background:var(--ac);box-shadow:0 0 0 4px var(--acs)}.tl .done{color:#a1978b;text-decoration:line-through}.tl .done:before{background:#3b7a57}
 .bar{display:flex;height:26px;border-radius:9px;overflow:hidden;margin:8px 0 4px;font-size:10.5px;font-weight:700;color:#fff}.bar span{display:grid;place-items:center}.hrs{display:flex;justify-content:space-between;font-size:10.5px;color:#a1978b}
 .day{background:var(--card);border-radius:16px;margin-bottom:8px;padding:0 14px;box-shadow:0 1px 6px #3c28140d}.day.today{outline:2px solid var(--ac)}
 summary{padding:12px 0;font-size:15px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}.dn{color:var(--sub);font-size:13px;margin-right:4px}
 .mv{color:var(--sub);font-size:12.5px}.tg{background:var(--ac);color:#fff;font-size:11.5px;font-weight:700;border-radius:8px;padding:2px 7px;margin-left:4px}
-.row{margin:0;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px}.row .w{display:inline-block;min-width:56px;color:var(--sub);font-weight:700}.row:last-child{padding-bottom:12px}
+.row{margin:0;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px;display:flex;gap:10px;align-items:flex-start}.row .w{flex:none;width:136px;color:var(--sub);font-weight:700}.row:last-child{padding-bottom:12px}
 .done{color:#a1978b;text-decoration:line-through}.move{color:#1f7f86;font-weight:700}.hotel{color:#5b4fa3}.empty{color:#a1978b}.foot{text-align:center;color:#a1978b;font-size:12px;margin-top:22px}
 </style></head><body>${body}</body></html>`
 }

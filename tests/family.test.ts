@@ -104,3 +104,26 @@ test('가족 화면: 출국일 — 비행기 타기 전엔 한국, 타는 동안
   const there = familyHtml([trip], ['a'], S, null, new Date(zonedEpoch('2027-01-24', 19 * 60, 'Europe/Rome')))
   assert.match(there, /지금 · 1일차 · 이탈리아<\/p><p class="big">밀라노/)
 })
+
+test('일정 시각: 한국 시각이 크게, 현지 시각이 작은 회색 (출국일은 출발 전 일정이 한국 시간)', () => {
+  const trip: TripBundle = {
+    id: 't1',
+    trip: { name: '유럽', start: '2027-01-24', end: '2027-02-02', cities: ['밀라노'], dayCities: { '2027-01-24': '밀라노' } },
+    plans: [
+      { date: '2027-01-24', time: '09:00', title: '인천공항 도착', category: 'etc' },
+      { date: '2027-01-24', time: '12:25', endTime: '18:05', title: '비행기 탑승', category: 'flight' },
+      { date: '2027-01-24', time: '21:00', title: '밀라노 도착', category: 'etc' },
+      { date: '2027-01-25', time: '10:00', title: '밀라노 대성당', category: 'sight' },
+      { date: '2027-01-25', time: '', slot: 'eve', title: '저녁', category: 'food' },
+    ],
+    bookings: [],
+    packs: [],
+  }
+  const html = familyHtml([trip], ['a'], S, null, new Date(zonedEpoch('2027-01-24', 20 * 60, 'Europe/Rome')))
+  assert.match(html, /<span class="w">오전 9:00<\/span>인천공항 도착/) // 출발 전 = 한국 시간 그대로
+  assert.match(html, /<span class="w">오후 12:25<\/span>비행기 탑승/)
+  assert.match(html, /<span class="w">오전 5:00<small>다음 날 · 현지 오후 9:00<\/small><\/span>밀라노 도착/)
+  assert.match(html, /<span class="w">오후 6:00<small>현지 오전 10:00<\/small><\/span>밀라노 대성당/)
+  assert.match(html, /<span class="w">현지 저녁<\/span>저녁/)
+  assert.match(html, /한국 시각 · 작은 회색은 현지 시각/)
+})
