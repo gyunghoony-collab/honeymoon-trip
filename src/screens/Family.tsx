@@ -25,16 +25,33 @@ const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i)
 export function FamilyPage({ onClose }: { onClose: () => void }) {
   const [f, setF] = useState<Fam | null>(null)
   const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    api<Fam>('/api/family').then(setF, () => toast.error('인터넷이 연결되면 설정할 수 있어요.'))
-  }, [])
+  const [err, setErr] = useState('')
+  const lock = useRef(false)
+  const load = () => {
+    setErr('')
+    api<Fam>('/api/family').then(setF, (e) => setErr(`설정을 불러오지 못했어요: ${e instanceof Error ? e.message : '알 수 없는 오류'}`))
+  }
+  useEffect(load, [])
+  // 눌렀을 때 바로 화면에 반영(낙관적)하고, 서버 답이 오면 맞춤. 12초 안에 답이 없거나 실패하면 되돌리고 이유를 화면에 보여 줘요.
   const update = async (p: Patch) => {
+    if (lock.current || !f) return
+    lock.current = true
+    const before = f
+    const { renew: _renew, ...local } = p
+    setF({ ...f, ...local })
     setBusy(true)
+    setErr('')
     try {
-      setF(await api<Fam>('/api/family', { body: p }))
-    } catch {
-      toast.error('바꾸지 못했어요. 인터넷 연결을 확인해 주세요.')
+      const res = await Promise.race([
+        api<Fam>('/api/family', { body: p }),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('서버 답이 없어요 (12초). 인터넷 연결을 확인해 주세요.')), 12000)),
+      ])
+      setF(res)
+    } catch (e) {
+      setF(before)
+      setErr(`바꾸지 못했어요: ${e instanceof Error ? e.message : '알 수 없는 오류'}`)
     } finally {
+      lock.current = false
       setBusy(false)
     }
   }
@@ -71,15 +88,28 @@ export function FamilyPage({ onClose }: { onClose: () => void }) {
         </p>
         <p className="mt-2 text-[13px] text-sub">예약번호·메모·사진·경비·준비물은 보이지 않아요. 끄면 링크가 바로 막혀요.</p>
       </Card>
+      {err && (
+        <div className="mb-3 rounded-2xl bg-[#fdecea] p-3.5 text-[14px] leading-relaxed text-[#8e2a20]">
+          {err}
+          {!f && (
+            <button onClick={load} className="press mt-2 block h-9 rounded-xl bg-white px-4 font-semibold">
+              다시 불러오기
+            </button>
+          )}
+        </div>
+      )}
+      {!f && !err && <p className="py-6 text-center text-sub">불러오는 중…</p>}
       {f && (
         <>
           <Card className="mb-3">
-            <label className="flex items-center gap-3">
-              <input type="checkbox" className="size-6 accent-[var(--accent)]" checked={f.enabled} disabled={busy} onChange={(e) => update({ enabled: e.target.checked })} />
-              <span className="flex-1 font-bold">{f.enabled ? '링크 켜짐 · 가족이 볼 수 있어요' : '링크 꺼짐'}</span>
-            </label>
+            <p className="mb-2 text-[14px] text-sub">
+              지금 <b className={f.enabled ? 'text-ok' : 'text-ink'}>{f.enabled ? '켜져 있어요 · 가족이 볼 수 있어요' : '꺼져 있어요 · 가족이 볼 수 없어요'}</b>
+            </p>
+            <Btn block variant={f.enabled ? 'line' : 'primary'} loading={busy} onClick={() => update({ enabled: !f.enabled })}>
+              {f.enabled ? '링크 끄기' : '링크 켜기'}
+            </Btn>
             <label className="mt-3 flex items-center gap-3 text-[15px]">
-              <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={f.showHotel} disabled={busy} onChange={(e) => update({ showHotel: e.target.checked })} />
+              <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={f.showHotel} onChange={(e) => update({ showHotel: e.target.checked })} />
               <span>숙소 이름·주소도 보여 주기</span>
             </label>
           </Card>
@@ -106,7 +136,7 @@ export function FamilyPage({ onClose }: { onClose: () => void }) {
                     className="flex-1"
                     variant="line"
                     icon={RefreshCw}
-                    disabled={busy}
+                   
                     onClick={() => confirm('새 링크로 바꿀까요? 예전에 보낸 링크는 더 이상 열리지 않아요.') && update({ renew: true })}
                   >
                     새 링크로
@@ -117,14 +147,14 @@ export function FamilyPage({ onClose }: { onClose: () => void }) {
           )}
           <SectionTitle>연락 상태 (전화·문자 안내)</SectionTitle>
           <Card className="mb-3">
-            <Check label="현지 시각·날씨 보여 주기" on={f.showWx} busy={busy} onChange={(v) => update({ showWx: v })} />
-            <Check label="연락 상태 보여 주기 (전화/문자)" on={f.showStatus} busy={busy} onChange={(v) => update({ showStatus: v })} />
+            <Check label="현지 시각·날씨 보여 주기" on={f.showWx} onChange={(v) => update({ showWx: v })} />
+            <Check label="연락 상태 보여 주기 (전화/문자)" on={f.showStatus} onChange={(v) => update({ showStatus: v })} />
             <div className={f.showStatus ? '' : 'pointer-events-none opacity-40'}>
-              <HourPick label="자는 시간 시작 (현지)" value={f.sleepFrom} options={range(20, 23).concat([0, 1])} busy={busy} onChange={(v) => update({ sleepFrom: v })} />
-              <HourPick label="자는 시간 끝 (현지)" value={f.sleepTo} options={range(5, 10)} busy={busy} onChange={(v) => update({ sleepTo: v })} />
-              <HourPick label="이 시각 이후엔 문자 부탁 (현지)" value={f.textAfter} options={range(17, 22)} busy={busy} onChange={(v) => update({ textAfter: v })} />
-              <Check label={'이동·관람 중엔 "전화 어려움" 자동'} on={f.autoBusy} busy={busy} onChange={(v) => update({ autoBusy: v })} />
-              <Check label={'"급한 일은 전화 주세요" 안내'} on={f.urgentOk} busy={busy} onChange={(v) => update({ urgentOk: v })} />
+              <HourPick label="자는 시간 시작 (현지)" value={f.sleepFrom} options={range(20, 23).concat([0, 1])} onChange={(v) => update({ sleepFrom: v })} />
+              <HourPick label="자는 시간 끝 (현지)" value={f.sleepTo} options={range(5, 10)} onChange={(v) => update({ sleepTo: v })} />
+              <HourPick label="이 시각 이후엔 문자 부탁 (현지)" value={f.textAfter} options={range(17, 22)} onChange={(v) => update({ textAfter: v })} />
+              <Check label={'이동·관람 중엔 "전화 어려움" 자동'} on={f.autoBusy} onChange={(v) => update({ autoBusy: v })} />
+              <Check label={'"급한 일은 전화 주세요" 안내'} on={f.urgentOk} onChange={(v) => update({ urgentOk: v })} />
             </div>
             <p className="mt-2 text-[12.5px] leading-snug text-sub">
               일정마다 "전화 OK / 전화 어려움"을 따로 정할 수도 있어요 (일정 고치기 → 연락 표시). 일정에 시간을 안 적으면 바쁜지 알 수 없어요.
@@ -167,20 +197,20 @@ export function FamilyPage({ onClose }: { onClose: () => void }) {
   )
 }
 
-function Check({ label, on, busy, onChange }: { label: string; on: boolean; busy: boolean; onChange: (v: boolean) => void }) {
+function Check({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex items-center gap-3 border-b border-line py-2.5 text-[15px] last:border-0">
-      <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={on} disabled={busy} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={on} onChange={(e) => onChange(e.target.checked)} />
       <span className="flex-1">{label}</span>
     </label>
   )
 }
 
-function HourPick({ label, value, options, busy, onChange }: { label: string; value: number; options: number[]; busy: boolean; onChange: (v: number) => void }) {
+function HourPick({ label, value, options, onChange }: { label: string; value: number; options: number[]; onChange: (v: number) => void }) {
   return (
     <label className="flex items-center gap-3 border-b border-line py-2 text-[15px] last:border-0">
       <span className="flex-1">{label}</span>
-      <select className="field !h-10 !w-auto !py-0" value={value} disabled={busy} onChange={(e) => onChange(Number(e.target.value))}>
+      <select className="field !h-10 !w-auto !py-0" value={value} onChange={(e) => onChange(Number(e.target.value))}>
         {options.map((h) => (
           <option key={h} value={h}>
             {hourLabel(h)}
