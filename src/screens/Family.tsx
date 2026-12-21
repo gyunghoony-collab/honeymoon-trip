@@ -83,6 +83,38 @@ export function FamilyPage({ onClose }: { onClose: () => void }) {
               <span>숙소 이름·주소도 보여 주기</span>
             </label>
           </Card>
+          {f.enabled && link && (
+            <>
+              <SectionTitle>보낼 링크</SectionTitle>
+              <Card className="mb-3">
+                <p className="mb-3 rounded-xl bg-card2 p-3 font-mono text-[13px] break-all select-all">{link}</p>
+                <div className="flex gap-2">
+                  {'share' in navigator && (
+                    <Btn className="flex-1" icon={Share2} onClick={share}>
+                      카톡 등으로 보내기
+                    </Btn>
+                  )}
+                  <Btn className="flex-1" variant="line" icon={Copy} onClick={copy}>
+                    복사
+                  </Btn>
+                </div>
+                <div className="mt-2 flex gap-2">
+                  <a href={link} target="_blank" rel="noreferrer" className="press flex h-12 flex-1 items-center justify-center gap-1.5 rounded-2xl border border-line font-semibold">
+                    <ExternalLink className="size-[18px]" /> 미리 보기
+                  </a>
+                  <Btn
+                    className="flex-1"
+                    variant="line"
+                    icon={RefreshCw}
+                    disabled={busy}
+                    onClick={() => confirm('새 링크로 바꿀까요? 예전에 보낸 링크는 더 이상 열리지 않아요.') && update({ renew: true })}
+                  >
+                    새 링크로
+                  </Btn>
+                </div>
+              </Card>
+            </>
+          )}
           <SectionTitle>연락 상태 (전화·문자 안내)</SectionTitle>
           <Card className="mb-3">
             <Check label="현지 시각·날씨 보여 주기" on={f.showWx} busy={busy} onChange={(v) => update({ showWx: v })} />
@@ -129,38 +161,6 @@ export function FamilyPage({ onClose }: { onClose: () => void }) {
             <p className="mt-2 text-[12.5px] text-sub">가족 화면 위쪽에 하루 동안 보여요 (쓴 지 36시간 뒤엔 자동으로 사라져요).</p>
           </Card>
 
-          {f.enabled && link && (
-            <>
-              <SectionTitle>보낼 링크</SectionTitle>
-              <Card className="mb-3">
-                <p className="mb-3 rounded-xl bg-card2 p-3 font-mono text-[13px] break-all select-all">{link}</p>
-                <div className="flex gap-2">
-                  {'share' in navigator && (
-                    <Btn className="flex-1" icon={Share2} onClick={share}>
-                      카톡 등으로 보내기
-                    </Btn>
-                  )}
-                  <Btn className="flex-1" variant="line" icon={Copy} onClick={copy}>
-                    복사
-                  </Btn>
-                </div>
-                <div className="mt-2 flex gap-2">
-                  <a href={link} target="_blank" rel="noreferrer" className="press flex h-12 flex-1 items-center justify-center gap-1.5 rounded-2xl border border-line font-semibold">
-                    <ExternalLink className="size-[18px]" /> 미리 보기
-                  </a>
-                  <Btn
-                    className="flex-1"
-                    variant="line"
-                    icon={RefreshCw}
-                    disabled={busy}
-                    onClick={() => confirm('새 링크로 바꿀까요? 예전에 보낸 링크는 더 이상 열리지 않아요.') && update({ renew: true })}
-                  >
-                    새 링크로
-                  </Btn>
-                </div>
-              </Card>
-            </>
-          )}
         </>
       )}
     </SubPage>
