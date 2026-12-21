@@ -1,0 +1,61 @@
+<!doctype html><meta charset=utf-8><style>
+:root{--bg:#f7f3ee;--card:#fff;--card2:#fbf8f4;--ink:#221c16;--sub:#6c6359;--faint:#a1978b;--line:#e9e2d8;--ac:#b4513a;--acs:#f6e6de;--ok:#3b7a57;--oks:#e3f0e8;--warn:#b7791f;--warns:#fbf0dc;--sky:#2f5d8a;--skys:#e3ecf5;--red:#a33a2c;--reds:#f8e3df}
+*{box-sizing:border-box}body{margin:0;font-family:"Pretendard","Noto Sans CJK KR","Noto Sans KR",sans-serif;background:#efe7de;padding:26px;width:1330px;color:var(--ink)}
+h1{margin:0 0 4px;font-size:28px}.lead{margin:0 0 22px;color:var(--sub);font-size:16px}
+.row{display:flex;gap:22px;align-items:flex-start}.col{width:390px}.cap{font-weight:800;font-size:17px;margin:0 0 4px}.cd{font-size:13px;color:var(--sub);margin:0 0 10px;line-height:1.45;min-height:38px}
+.ph{width:390px;height:800px;border-radius:38px;overflow:hidden;background:var(--bg);box-shadow:0 10px 30px #0002;border:8px solid #1d1a17;position:relative}
+.top{padding:46px 16px 8px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px}.top small{font-size:20px;color:var(--faint)}
+.body{padding:4px 14px}.sec{font-size:13px;font-weight:700;color:var(--sub);margin:14px 4px 7px}
+.card{background:var(--card);border-radius:18px;padding:4px 14px;box-shadow:0 1px 2px #3c28140d,0 4px 14px #3c28140f}
+.it{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.it:first-child{border-top:0}.it .t{font-weight:700;font-size:15px}.it .s{font-size:12.5px;color:var(--sub);margin-top:1px}
+.btn{background:var(--ac);color:#fff;text-align:center;font-weight:700;border-radius:14px;padding:12px;margin-top:12px}.btn.l{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.note{border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.5;margin:10px 0}.note.ok{background:var(--oks);color:#245438}.note.warn{background:var(--warns);color:#7a4f10}.note.sky{background:var(--skys);color:#1f4268}
+.area{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:11.5px;line-height:1.5;color:#40372f;font-family:ui-monospace,monospace;height:300px;overflow:hidden}
+.day{font-weight:800;font-size:14px;margin:12px 4px 5px}.day span{font-weight:600;color:var(--sub);font-size:12px;margin-left:5px}
+.ln{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.4}.ln:first-child{border-top:0}
+.tag{flex:none;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;margin-top:1px}
+.tag.n{background:var(--oks);color:var(--ok)}.tag.d{background:var(--reds);color:var(--red)}.tag.c{background:var(--skys);color:var(--sky)}
+s{color:var(--faint)}.arrow{color:var(--faint)}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 16px;background:linear-gradient(transparent,var(--bg) 25%)}
+.chk{display:flex;align-items:center;gap:9px;font-size:13.5px;margin:0 0 8px;color:var(--sub)}.box{width:20px;height:20px;border-radius:6px;background:var(--ok);flex:none;color:#fff;text-align:center;font-size:13px;line-height:20px;font-weight:800}
+.big{text-align:center;padding:30px 10px 6px}.big div:first-child{font-size:46px}.big div:nth-child(2){font-weight:800;font-size:19px;margin-top:6px}.big div:nth-child(3){font-size:13.5px;color:var(--sub);margin-top:5px;line-height:1.5}
+</style>
+<h1>일정 한 번에 바꾸기 미리보기</h1><p class="lead">제가 만든 "수정안" 글을 앱에 붙여 넣으면, 바뀌는 곳을 먼저 보여 주고 확인한 뒤에만 적용해요. 적용 직전에 자동으로 백업하고, 마음에 안 들면 한 번에 되돌릴 수 있어요. (내용은 예시)</p>
+<div class="row">
+
+<div class="col"><p class="cap">① 더보기 → 일정 한 번에 바꾸기</p><p class="cd">제가 대화로 보내 드린 수정안 글을 길게 눌러 복사해서 붙여 넣어요. 아직 아무것도 바뀌지 않아요.</p>
+<div class="ph"><div class="top"><small>‹</small>일정 한 번에 바꾸기</div><div class="body">
+<div class="note sky">Claude가 보내 준 <b>수정안</b>을 아래에 붙여 넣고 [바뀌는 것 보기]를 눌러 주세요. 눌러도 아직 저장되지 않아요.</div>
+<div class="area">{ "이름": "파리 일정 정리",<br>&nbsp;"도시": {<br>&nbsp;&nbsp;"2027-01-25": "피렌체",<br>&nbsp;&nbsp;"2027-01-28": "베니스",<br>&nbsp;&nbsp;"2027-01-29": "파리" },<br>&nbsp;"지우기": [<br>&nbsp;&nbsp;{ "날짜": "2027-01-30",<br>&nbsp;&nbsp;&nbsp;"제목": "베르사유 궁전" },<br>&nbsp;&nbsp;…<br>&nbsp;],<br>&nbsp;"바꾸기": [ … ],<br>&nbsp;"넣기": [ … ] }</div>
+<div class="btn">바뀌는 것 보기</div></div></div></div>
+
+<div class="col"><p class="cap">② 바뀌는 것 먼저 확인</p><p class="cd">날짜별로 무엇이 지워지고, 바뀌고, 새로 들어가는지 보여 줘요. 앱에서 못 찾은 항목은 따로 알려 주고 건드리지 않아요.</p>
+<div class="ph"><div class="top"><small>‹</small>바뀌는 것 확인</div><div class="body">
+<div class="note warn">총 <b>17곳</b>이 바뀌어요 · 못 찾은 항목 0개</div>
+<div class="card" style="padding:2px 14px 6px">
+<div class="day">1/25 (월)<span>도시</span></div><div class="ln"><span class="tag c">바꿈</span><div>머무는 도시 <s>밀라노</s> <span class="arrow">→</span> <b>피렌체</b></div></div>
+<div class="day">1/30 (토)<span>파리</span></div>
+<div class="ln"><span class="tag d">지움</span><div><s>베르사유 궁전</s></div></div>
+<div class="ln"><span class="tag n">새로</span><div><b>10:00 첫 스냅</b> · L'Howea<br><span style="font-size:12px;color:var(--sub)">메모에 안내문·지도 링크</span></div></div>
+<div class="ln"><span class="tag c">바꿈</span><div>파리 스냅 <span class="arrow">→</span> <b>17:55 이에나 다리 스냅</b></div></div>
+<div class="ln"><span class="tag c">바꿈</span><div>숙소 휴식 <span class="arrow">→</span> <b>에펠탑 야경</b></div></div>
+<div class="day">1/31 (일)<span>파리</span></div>
+<div class="ln"><span class="tag c">바꿈</span><div>미슐랭 레스토랑 <span class="arrow">→</span> <b>Anne 점심 12:00</b></div></div>
+<div class="ln"><span class="tag d">지움</span><div><s>루브르 박물관 도슨트</s></div></div>
+<div class="ln"><span class="tag n">새로</span><div><b>루이비통 샹젤리제 본점</b> · 오후</div></div>
+<div class="day">2/1 (월)<span>파리</span></div>
+<div class="ln"><span class="tag n">새로</span><div><b>루브르 도슨트</b> · 오전</div></div>
+<div class="ln"><span class="tag c">바꿈</span><div>공항 이동 <span class="arrow">→</span> <b>16:30</b></div></div>
+</div>
+</div>
+<div class="bar"><div class="chk"><span class="box">✓</span>적용 직전에 지금 상태를 자동 백업해요</div><div class="btn" style="margin:0">이대로 적용하기</div></div></div></div>
+
+<div class="col"><p class="cap">③ 적용 후 · 되돌리기</p><p class="cd">적용되면 짝꿍 폰에도 곧 반영돼요. 마음이 바뀌면 [되돌리기] 한 번으로 적용 전 상태로 돌아가요.</p>
+<div class="ph"><div class="top"><small>‹</small>일정 한 번에 바꾸기</div><div class="body">
+<div class="big"><div>✅</div><div>17곳을 바꿨어요</div><div>짝꿍 폰에도 곧 반영돼요<br>적용 전 상태는 백업에 보관했어요</div></div>
+<div class="card" style="margin-top:18px"><div class="it"><div style="flex:1"><div class="t">되돌리기</div><div class="s">적용 전 상태로 돌려요 (12월 21일 오후 3:10 백업)</div></div></div></div>
+<div class="btn l">되돌리기</div>
+<div class="btn" style="margin-top:10px">일정 확인하러 가기</div>
+</div></div></div>
+
+</div>
