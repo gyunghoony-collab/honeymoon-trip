@@ -40,7 +40,7 @@ test('연락 상태: 자는 시간·이동·관람·문자·괜찮음, 일정별
 test('가족 화면: 현지·한국 시각, 날씨, 연락 상태, 한마디, 예약번호는 안 보임', () => {
   const html = familyHtml([b], ['경훈', '짝꿍'], { ...S, note: '루브르 보고 저녁은 크레페!', noteAt: Date.now() }, { now: 4, code: 3, min: 1, max: 6, rain: 30 }, at(11, 5))
   assert.match(html, /경훈 ♥ 짝꿍의 유럽 신혼여행/)
-  assert.match(html, /지금 · 8일차 🇫🇷/)
+  assert.match(html, /지금 · 8일차 · 프랑스/)
   assert.match(html, /현지 시각<\/div><div class="clk">오전 11:05/)
   assert.match(html, /한국 시각<\/div><div class="clk sub">오후 7:05/)
   assert.match(html, /흐림 · 4°/)
@@ -70,4 +70,12 @@ test('날짜별 일정: 여행 중엔 오늘 일차만 펼침, 출발 전엔 첫
   assert.match(mid, /<details class="day today" open>/)
   assert.equal(open(familyHtml([b], ['a'], S, null, new Date('2026-12-21T00:00:00Z'))), 1)
   assert.equal(open(familyHtml([b], ['a'], S, null, new Date('2027-03-01T00:00:00Z'))), 0)
+})
+
+test('시간 대신 오전·오후·저녁만 적은 관광 일정도 그 시간대엔 "전화 어려움"', () => {
+  const b2: TripBundle = { ...b, plans: [{ date: '2027-01-31', time: '', slot: 'pm', title: '피렌체 오후 관광', category: 'sight' }, { date: '2027-01-31', time: '', slot: 'eve', title: '저녁 식사', category: 'food' }], bookings: [] }
+  assert.equal(statusAt(b2, '2027-01-31', 14 * 60, R).kind, 'busy')
+  assert.equal(statusAt(b2, '2027-01-31', 11 * 60, R).kind, 'ok')
+  assert.equal(statusAt(b2, '2027-01-31', 19 * 60, R).kind, 'ok') // 저녁 식사(식사)는 전화 가능
+  assert.match(dayNote(b2, '2027-01-31', R), /피렌체 오후 관광 일정/)
 })

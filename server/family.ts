@@ -38,15 +38,15 @@ export function familyOk(token: string) {
 
 // ── 화면 ──────────────────────────────────────────────────
 const TZ: Array<[RegExp, string, string]> = [
-  [/italia|italy|milan|milano|밀라노|firenze|florence|피렌체|venezia|venice|베니스|베네치아|roma|rome|로마|napoli|나폴리|como|코모|verona|베로나|pisa|피사/i, 'Europe/Rome', '🇮🇹'],
-  [/france|paris|파리|nice|니스|lyon|리옹|marseille|마르세유/i, 'Europe/Paris', '🇫🇷'],
-  [/españa|spain|madrid|마드리드|barcelona|바르셀로나|sevilla|세비야/i, 'Europe/Madrid', '🇪🇸'],
-  [/münchen|munich|뮌헨|berlin|베를린|frankfurt|프랑크푸르트/i, 'Europe/Berlin', '🇩🇪'],
-  [/london|런던/i, 'Europe/London', '🇬🇧'],
-  [/zürich|zurich|취리히|interlaken|인터라켄/i, 'Europe/Zurich', '🇨🇭'],
-  [/wien|vienna|비엔나|빈/i, 'Europe/Vienna', '🇦🇹'],
-  [/tokyo|도쿄|osaka|오사카|kyoto|교토|fukuoka|후쿠오카/i, 'Asia/Tokyo', '🇯🇵'],
-  [/인천|서울|incheon|seoul/i, 'Asia/Seoul', '🇰🇷'],
+  [/italia|italy|milan|milano|밀라노|firenze|florence|피렌체|venezia|venice|베니스|베네치아|roma|rome|로마|napoli|나폴리|como|코모|verona|베로나|pisa|피사/i, 'Europe/Rome', '이탈리아'],
+  [/france|paris|파리|nice|니스|lyon|리옹|marseille|마르세유/i, 'Europe/Paris', '프랑스'],
+  [/españa|spain|madrid|마드리드|barcelona|바르셀로나|sevilla|세비야/i, 'Europe/Madrid', '스페인'],
+  [/münchen|munich|뮌헨|berlin|베를린|frankfurt|프랑크푸르트/i, 'Europe/Berlin', '독일'],
+  [/london|런던/i, 'Europe/London', '영국'],
+  [/zürich|zurich|취리히|interlaken|인터라켄/i, 'Europe/Zurich', '스위스'],
+  [/wien|vienna|비엔나|빈/i, 'Europe/Vienna', '오스트리아'],
+  [/tokyo|도쿄|osaka|오사카|kyoto|교토|fukuoka|후쿠오카/i, 'Asia/Tokyo', '일본'],
+  [/인천|서울|incheon|seoul/i, 'Asia/Seoul', '한국'],
 ]
 function zoneOf(city: string, domestic: boolean): { tz: string; flag: string } {
   if (domestic) return { tz: 'Asia/Seoul', flag: '' }
@@ -140,7 +140,7 @@ export function familyHtml(bundles: TripBundle[], names: string[], set: FamilySe
     const st: Status | null = set.showStatus && z.tz ? statusAt(b, today, nowL.min, rules) : null
     const shortSpan = (name: string) => spans.find((s) => s.title === name)
 
-    head = `<section class="hero"><p class="sm">지금 · ${diffDays(t.start, today) + 1}일차 ${z.flag}</p><p class="big">${esc(city || '여행 중')}</p>
+    head = `<section class="hero"><p class="sm">지금 · ${diffDays(t.start, today) + 1}일차${z.flag ? ` · ${z.flag}` : ''}</p><p class="big">${esc(city || '여행 중')}</p>
       <div class="clocks"><div><div class="sm">현지 시각</div><div class="clk">${fmtClock(nowL.min)}</div></div>${abroad ? `<div><div class="sm">한국 시각</div><div class="clk sub">${korea.date !== nowL.date ? (korea.date > nowL.date ? '다음 날 ' : '전날 ') : ''}${fmtClock(korea.min)}</div></div>` : ''}</div>
       ${set.showWx && wx ? `<div class="wx"><span class="e">${WX_LABEL(wx.code)[0]}</span><div><div class="b">${WX_LABEL(wx.code)[1]} · ${wx.now}°</div><div class="sm">오늘 ${wx.min}° ~ ${wx.max}° · 비 ${wx.rain}%</div></div></div>` : ''}</section>`
     if (st) {
@@ -165,15 +165,15 @@ export function familyHtml(bundles: TripBundle[], names: string[], set: FamilySe
     // 한국 시간으로 연락하기 좋은 때
     if (set.showStatus && abroad) {
       const kd = korea.date
-      const hours: Array<'sleep' | 'busy' | 'free' | 'text'> = []
+      const hours: Array<'sleep' | 'busy' | 'free' | 'text' | 'knight'> = []
       const locals: Array<{ date: string; min: number }> = []
       for (let h = 0; h < 24; h++) {
         const l = localNow(z.tz, new Date(zonedEpoch(kd, h * 60 + 30, 'Asia/Seoul')))
         locals.push(l)
-        hours.push(barKind(statusAt(b, l.date, l.min, rules)))
+        hours.push(h < 7 ? 'knight' : barKind(statusAt(b, l.date, l.min, rules))) // 한국이 새벽이면 전화하기 어려운 시간
       }
-      const COL = { sleep: '#6b63b5', busy: '#d9a441', free: '#3b7a57', text: '#8a93b5' }
-      const LAB = { sleep: '자는 중', busy: '바쁨', free: '가능', text: '문자' }
+      const COL = { sleep: '#6b63b5', busy: '#d9a441', free: '#3b7a57', text: '#8a93b5', knight: '#b9b2a8' }
+      const LAB = { sleep: '자는 중', busy: '바쁨', free: '가능', text: '문자', knight: '한국 새벽' }
       const runs: Array<{ k: keyof typeof COL; n: number }> = []
       hours.forEach((k) => (runs.length && runs[runs.length - 1].k === k ? runs[runs.length - 1].n++ : runs.push({ k, n: 1 })))
       // 한국 낮 8시~밤 11시 사이 "가능" 가장 긴 구간

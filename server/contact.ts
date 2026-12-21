@@ -22,6 +22,7 @@ const MOVE_LABEL: Record<string, [string, string, number]> = {
   car: ['🚗', '이동 중이라 연락이 늦을 수 있어요', 90],
 }
 const SLOT_MIN: Record<string, number> = { am: 9 * 60, pm: 13 * 60, eve: 18 * 60 }
+const SLOT_WIN: Record<string, [number, number]> = { am: [9 * 60, 12 * 60], pm: [13 * 60, 17 * 60], eve: [18 * 60, 21 * 60] }
 const toMin = (t: string) => {
   const [h, m] = t.split(':').map(Number)
   return h * 60 + (m || 0)
@@ -38,17 +39,21 @@ export type Span = { start: number; end: number; kind: 'busy' | 'move'; title: s
 export function busySpans(b: TripBundle, date: string, rules: ContactRules): Span[] {
   const out: Span[] = []
   for (const p of b.plans as PlanData[]) {
-    if (p.date !== date || p.done || !p.time) continue
-    const start = toMin(p.time)
+    if (p.date !== date || p.done) continue
+    // 시간 대신 오전·오후·저녁만 적은 일정은 대략의 시간대로 (오전 9~12시, 오후 1~5시, 저녁 6~9시)
+    const win = !p.time && p.slot ? SLOT_WIN[p.slot] : undefined
+    if (!p.time && !win) continue
+    const start = p.time ? toMin(p.time) : win![0]
     const cat = p.category ?? 'etc'
     const name = p.title || p.place?.name || '일정'
     if (p.contact === 'ok') continue
     const forced = p.contact === 'busy'
+    if (win && MOVE.has(cat)) continue // 이동은 시간이 있어야 계산
     if (MOVE.has(cat) && (rules.autoBusy || forced)) {
       const [icon, head, dur] = MOVE_LABEL[cat]
       out.push({ start, end: p.endTime ? toMin(p.endTime) : start + dur, kind: 'move', title: name, icon, head })
     } else if ((cat === 'sight' && rules.autoBusy) || forced) {
-      out.push({ start, end: p.endTime ? toMin(p.endTime) : start + 120, kind: 'busy', title: name, icon: '📵', head: '지금은 전화가 어려워요' })
+      out.push({ start, end: p.endTime ? toMin(p.endTime) : win ? win[1] : start + 120, kind: 'busy', title: name, icon: '📵', head: '지금은 전화가 어려워요' })
     }
   }
   // 예약(비행기·기차)은 일정에 안 넣었어도 이동으로 봄
