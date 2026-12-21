@@ -48,3 +48,37 @@ test('귀국일: 파리 11:00 출발 → 한국 05:50(다음 날) 도착', () =>
   const home = whereAt(b, new Date(zonedEpoch('2027-02-03', 8 * 60, 'Asia/Seoul')), false)
   assert.deepEqual([home.phase, home.city, home.tz], ['there', '인천', 'Asia/Seoul'])
 })
+
+// 실제 귀국편: 2/1 21:00 파리 출발 → 2/2 17:20 인천 도착(한국 시각). 2/2에는 "도착" 일정만 있음
+const home: TripBundle = {
+  id: 't2',
+  trip: { name: '유럽', start: '2027-01-30', end: '2027-02-02', cities: ['파리', '인천'], dayCities: { '2027-01-30': '파리', '2027-02-02': '인천' } },
+  plans: [
+    { date: '2027-02-01', time: '16:30', title: '파리 공항 이동', category: 'bus' },
+    { date: '2027-02-01', time: '21:00', title: 'KE902편 파리 → 인천 출발', category: 'flight' },
+    { date: '2027-02-02', time: '17:20', title: '인천공항 도착', category: 'flight' },
+  ],
+  bookings: [],
+  packs: [],
+}
+const H = (date: string, h: number, m: number, tz: string) => whereAt(home, new Date(zonedEpoch(date, h * 60 + m, tz)), false)
+
+test('밤 비행기 귀국: 2/1 21:00(파리) 출발, 2/2 17:20(한국) 도착', () => {
+  assert.equal(H('2027-02-01', 20, 0, 'Europe/Paris').phase, 'there')
+  assert.equal(H('2027-02-01', 20, 0, 'Europe/Paris').city, '파리')
+  const fly = H('2027-02-02', 10, 0, 'Asia/Seoul')
+  assert.equal(fly.phase, 'moving')
+  if (fly.phase === 'moving') {
+    assert.equal(fly.departAt, zonedEpoch('2027-02-01', 21 * 60, 'Europe/Paris'))
+    assert.equal(fly.arriveAt, zonedEpoch('2027-02-02', 17 * 60 + 20, 'Asia/Seoul'))
+  }
+  assert.equal(H('2027-02-02', 17, 0, 'Asia/Seoul').phase, 'moving')
+  const land = H('2027-02-02', 17, 30, 'Asia/Seoul')
+  assert.deepEqual([land.phase, land.city, land.tz], ['there', '인천', 'Asia/Seoul'])
+})
+
+test('2/2 "도착" 일정의 시각은 한국 시각으로 읽음', async () => {
+  const { tzOfPlan } = await import('../server/where.ts')
+  assert.equal(tzOfPlan(home, '2027-02-02', 17 * 60 + 20, false), 'Asia/Seoul')
+  assert.equal(tzOfPlan(home, '2027-02-01', 21 * 60, false), 'Europe/Paris')
+})

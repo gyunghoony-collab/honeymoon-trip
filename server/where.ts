@@ -36,13 +36,16 @@ const toMin = (t: string) => {
 const HOME = '인천'
 
 /** 그날의 이동 일정: 비행기 > 기차 > 버스 > 차 순으로 하나 (같은 종류 안에서는 가장 이른 출발, 가장 늦은 도착) */
-function pickMove(b: TripBundle, d: string): { kind: Kind; start: number; end?: number } | null {
+/** 제목에 '도착'이 들어간 일정은 출발이 아니라 "도착 표시" — 시각은 도착지 현지 시각 */
+const isArrival = (title: string) => /도착|arriv/i.test(title)
+
+function pickMove(b: TripBundle, d: string, arrival = false): { kind: Kind; start: number; end?: number } | null {
   type Ev = { kind: Kind; start: number; end?: number }
   const evs: Ev[] = []
   for (const p of b.plans) {
-    if (p.date === d && p.time && PRIORITY.includes(p.category as Kind)) evs.push({ kind: p.category as Kind, start: toMin(p.time), end: p.endTime ? toMin(p.endTime) : undefined })
+    if (p.date === d && p.time && PRIORITY.includes(p.category as Kind) && isArrival(p.title || '') === arrival) evs.push({ kind: p.category as Kind, start: toMin(p.time), end: p.endTime ? toMin(p.endTime) : undefined })
   }
-  for (const bk of b.bookings) {
+  if (!arrival) for (const bk of b.bookings) {
     if (bk.date === d && bk.time && PRIORITY.includes(bk.type as Kind) && !evs.some((e) => e.kind === bk.type && Math.abs(e.start - toMin(bk.time!)) < 90)) evs.push({ kind: bk.type as Kind, start: toMin(bk.time) })
   }
   for (const k of PRIORITY) {
@@ -74,17 +77,31 @@ export function legsOf(b: TripBundle, domestic: boolean): Leg[] {
     const fz = zoneOf(from, domestic)
     const tz = zoneOf(to, domestic)
     if (!fz.tz || !tz.tz) return // 시간대를 모르는 도시는 날짜 기준으로만
-    const mv = pickMove(b, d)
+    let mv = pickMove(b, d)
+    let dd = d
+    // 그날 출발 일정이 없는데 전날 밤 비행기가 있으면 그 비행기로 본다 (밤 비행기로 다음 날 도착)
+    // 단, 전날이 이미 도시가 바뀐 날(그 비행기가 전날 도착 쪽)이면 쓰지 않음
+    if (!mv && i > 1 && cityOf(b, days[i - 2]) === cityOf(b, days[i - 1])) {
+      const pv = pickMove(b, days[i - 1])
+      if (pv && pv.kind === 'flight') {
+        mv = pv
+        dd = days[i - 1]
+      }
+    }
     if (!mv) {
       const at = zonedEpoch(d, 0, tz.tz)
       legs.push({ from, to, fromTz: fz.tz, toTz: tz.tz, toCountry: tz.flag, kind: null, departAt: at, arriveAt: at })
       return
     }
-    const departAt = zonedEpoch(d, mv.start, fz.tz)
+    const departAt = zonedEpoch(dd, mv.start, fz.tz)
+    // 도착 시각: 일정의 끝 시간 > 도착 표시 일정(도착지 현지 시각) > 기본값
+    const arr = mv.end == null ? pickMove(b, d, true) : null
     let arriveAt: number
     if (mv.end != null) {
-      arriveAt = zonedEpoch(d, mv.end, tz.tz)
-      if (arriveAt <= departAt) arriveAt = zonedEpoch(addDays(d, 1), mv.end, tz.tz)
+      arriveAt = zonedEpoch(dd, mv.end, tz.tz)
+      if (arriveAt <= departAt) arriveAt = zonedEpoch(addDays(dd, 1), mv.end, tz.tz)
+    } else if (arr && arr.kind === mv.kind && zonedEpoch(d, arr.start, tz.tz) > departAt) {
+      arriveAt = zonedEpoch(d, arr.start, tz.tz)
     } else {
       const far = mv.kind === 'flight' && Math.abs(offsetMin(tz.tz, departAt) - offsetMin(fz.tz, departAt)) >= 300
       arriveAt = departAt + (far ? 13 * 60 : DUR[mv.kind]) * 60000
