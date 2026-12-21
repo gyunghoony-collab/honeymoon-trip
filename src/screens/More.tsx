@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
-  Bell, BookHeart, ChevronRight, HeartHandshake, LayoutGrid, Siren, ClipboardCheck, Copy, Download, Map as MapIcon, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet,
+  Bell, BookHeart, ClipboardPaste, ChevronRight, HeartHandshake, LayoutGrid, Siren, ClipboardCheck, Copy, Download, Map as MapIcon, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet,
 } from 'lucide-react'
 import type { MeInfo } from '../App'
 import { api } from '../lib/api'
@@ -28,6 +28,7 @@ import { NotifyPage } from './Notify'
 import { EmergencyPage } from './Emergency'
 import { FamilyPage } from './Family'
 import { AlbumPage } from './Album'
+import { PlanPatchPage } from './PlanPatch'
 import { setMorePage, useMorePage } from '../lib/morePage'
 
 
@@ -103,6 +104,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
             }
             onClick={() => syncNow().then(() => toast.success('최신 상태예요'))}
           />
+          <Row icon={ClipboardPaste} title="일정 한 번에 바꾸기" sub="받은 수정안을 붙여 넣으면 바뀌는 곳을 먼저 보여 줘요" onClick={() => setPage('patch')} />
           <Row icon={ShieldCheck} title="자동 백업 · 되돌리기" sub="매일 새벽 4시 · 7일치 보관" onClick={() => setPage('backup')} />
           {!info.legacyImported && <Row icon={Download} title="예전 앱에서 가져오기" sub="예전 앱 데이터는 읽기만 하고 바꾸지 않아요" onClick={importLegacy} />}
           <a href="/api/export" download className="block">
@@ -142,6 +144,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
       {page === 'emergency' && <EmergencyPage onClose={() => setPage(null)} />}
       {page === 'family' && <FamilyPage onClose={() => setPage(null)} />}
       {page === 'album' && <AlbumPage onClose={() => setPage(null)} />}
+      {page === 'patch' && <PlanPatchPage onClose={() => setPage(null)} />}
 
       <TripSheet open={sheet === 'trip'} trip={trip} onClose={() => setSheet(null)} />
       <TripPicker open={sheet === 'trips'} onClose={() => setSheet(null)} currentId={trip.id} />
