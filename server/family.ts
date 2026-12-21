@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto'
 import { getMeta, setMeta } from './db.ts'
 import { addDays, diffDays, localNow, type PlanData, type TripBundle } from './reminders.ts'
 import { cityOf, pickTrip, zonedEpoch } from './widget.ts'
+import { whereAt, type Where } from './where.ts'
 import { DEFAULT_RULES, barKind, busySpans, dayNote, fmtClock, statusAt, type ContactRules, type Status } from './contact.ts'
 
 export type FamilySettings = ContactRules & {
@@ -37,23 +38,6 @@ export function familyOk(token: string) {
 }
 
 // ── 화면 ──────────────────────────────────────────────────
-const TZ: Array<[RegExp, string, string]> = [
-  [/italia|italy|milan|milano|밀라노|firenze|florence|피렌체|venezia|venice|베니스|베네치아|roma|rome|로마|napoli|나폴리|como|코모|verona|베로나|pisa|피사/i, 'Europe/Rome', '이탈리아'],
-  [/france|paris|파리|nice|니스|lyon|리옹|marseille|마르세유/i, 'Europe/Paris', '프랑스'],
-  [/españa|spain|madrid|마드리드|barcelona|바르셀로나|sevilla|세비야/i, 'Europe/Madrid', '스페인'],
-  [/münchen|munich|뮌헨|berlin|베를린|frankfurt|프랑크푸르트/i, 'Europe/Berlin', '독일'],
-  [/london|런던/i, 'Europe/London', '영국'],
-  [/zürich|zurich|취리히|interlaken|인터라켄/i, 'Europe/Zurich', '스위스'],
-  [/wien|vienna|비엔나|빈/i, 'Europe/Vienna', '오스트리아'],
-  [/tokyo|도쿄|osaka|오사카|kyoto|교토|fukuoka|후쿠오카/i, 'Asia/Tokyo', '일본'],
-  [/인천|서울|incheon|seoul/i, 'Asia/Seoul', '한국'],
-]
-function zoneOf(city: string, domestic: boolean): { tz: string; flag: string } {
-  if (domestic) return { tz: 'Asia/Seoul', flag: '' }
-  const hit = TZ.find(([re]) => re.test(city))
-  return hit ? { tz: hit[1], flag: hit[2] } : { tz: '', flag: '' }
-}
-
 const SLOT: Record<string, [number, string]> = { am: [9 * 60, '오전'], pm: [13 * 60, '오후'], eve: [18 * 60, '저녁'] }
 const toMin = (t: string) => {
   const [h, m] = t.split(':').map(Number)
@@ -102,6 +86,20 @@ export function cityPoint(b: TripBundle, city: string): { lat: number; lng: numb
   return null
 }
 
+function movingStatus(m: Extract<Where, { phase: 'moving' }>, at: Date): Status {
+  const arrL = localNow(m.tz, new Date(m.arriveAt))
+  const arrK = localNow('Asia/Seoul', new Date(m.arriveAt))
+  const left = Math.max(0, Math.round((m.arriveAt - at.getTime()) / 60000))
+  const hh = left >= 60 ? `${Math.floor(left / 60)}시간${left % 60 ? ` ${left % 60}분` : ''}` : `${left}분`
+  const word = m.kind === 'flight' ? '비행기 타는 중이에요' : '이동 중이라 연락이 늦을 수 있어요'
+  return {
+    kind: m.kind === 'flight' ? 'flight' : 'move',
+    icon: m.kind === 'flight' ? '✈️' : '🚄',
+    title: word,
+    sub: `${m.from} → ${m.to}\n도착 예정 현지 ${fmtClock(arrL.min)}${m.tz !== 'Asia/Seoul' ? ` (한국 ${fmtClock(arrK.min)})` : ''} · 약 ${hh} 남았어요\n${m.kind === 'flight' ? '도착하면 먼저 연락할게요' : '문자는 괜찮지만 전화는 끊길 수 있어요'}`,
+  }
+}
+
 const BADGE: Record<string, string> = { ok: 'g', text: 'blue', busy: 'y', move: 'y', flight: 'r', sleep: 'z' }
 
 export function familyHtml(bundles: TripBundle[], names: string[], set: FamilySettings, wx: Wx | null = null, at = new Date()) {
@@ -112,13 +110,14 @@ export function familyHtml(bundles: TripBundle[], names: string[], set: FamilySe
   const { b } = pick
   const t = b.trip
   const domestic = t.currency === 'KRW'
-  const z0 = zoneOf(cityOf(b, seoul.date) || t.cities?.[0] || '', domestic)
-  const local = z0.tz ? localNow(z0.tz, at) : seoul
-  const today = local.date
+  // 지금 어디에? 비행기·기차 시간에 맞춰 도시·시간대를 정함 (server/where.ts)
+  const W = whereAt(b, at, domestic)
+  const z = { tz: W.tz, flag: W.country }
+  const nowL = W.tz ? localNow(W.tz, at) : seoul
+  const today = nowL.date
   const during = today >= t.start && today <= t.end
-  const city = cityOf(b, today)
-  const z = zoneOf(city, domestic)
-  const nowL = z.tz ? localNow(z.tz, at) : local
+  const city = W.city
+  const moving = W.phase === 'moving' ? W : null
   const couple = names.filter(Boolean).join(' ♥ ') || '우리'
   const nights = Math.max(0, diffDays(t.start, t.end))
   const route = [...new Set(t.cities ?? [])].join(' → ')
@@ -128,6 +127,7 @@ export function familyHtml(bundles: TripBundle[], names: string[], set: FamilySe
   const plansOf = (d: string) => b.plans.filter((p) => p.date === d).sort((x, y) => startOf(x) - startOf(y))
   const abroad = !!z.tz && z.tz !== 'Asia/Seoul'
   const korea = localNow('Asia/Seoul', at)
+  const KIND_ICON = { flight: '✈️', train: '🚄', bus: '🚌', car: '🚗' } as const
 
   let head = ''
   if (during) {
@@ -137,19 +137,24 @@ export function familyHtml(bundles: TripBundle[], names: string[], set: FamilySe
     const cur = [...timed].reverse().find((p) => startOf(p) <= nowL.min && !p.done && (p.time ? startOf(p) + 120 > nowL.min : true))
     const next = timed.find((p) => startOf(p) > nowL.min)
     const isDone = (p: PlanData) => p.done || (p.time ? (p.endTime ? toMin(p.endTime) : startOf(p) + 60) <= nowL.min : false)
-    const st: Status | null = set.showStatus && z.tz ? statusAt(b, today, nowL.min, rules) : null
+    const st: Status | null = !set.showStatus || !z.tz ? null : moving ? movingStatus(moving, at) : statusAt(b, today, nowL.min, rules)
     const shortSpan = (name: string) => spans.find((s) => s.title === name)
 
-    head = `<section class="hero"><p class="sm">지금 · ${diffDays(t.start, today) + 1}일차${z.flag ? ` · ${z.flag}` : ''}</p><p class="big">${esc(city || '여행 중')}</p>
-      <div class="clocks"><div><div class="sm">현지 시각</div><div class="clk">${fmtClock(nowL.min)}</div></div>${abroad ? `<div><div class="sm">한국 시각</div><div class="clk sub">${korea.date !== nowL.date ? (korea.date > nowL.date ? '다음 날 ' : '전날 ') : ''}${fmtClock(korea.min)}</div></div>` : ''}</div>
-      ${set.showWx && wx ? `<div class="wx"><span class="e">${WX_LABEL(wx.code)[0]}</span><div><div class="b">${WX_LABEL(wx.code)[1]} · ${wx.now}°</div><div class="sm">오늘 ${wx.min}° ~ ${wx.max}° · 비 ${wx.rain}%</div></div></div>` : ''}</section>`
+    const dayN = diffDays(t.start, today) + 1
+    head = `<section class="hero">${
+      moving
+        ? `<p class="sm">지금 · ${dayN}일차</p><p class="big">${KIND_ICON[moving.kind]} 이동 중</p><p class="sm" style="font-size:15px;font-weight:700;color:var(--ink)">${esc(moving.from)} → ${esc(moving.to)}</p>`
+        : `<p class="sm">지금 · ${dayN}일차${z.flag ? ` · ${z.flag}` : ''}</p><p class="big">${esc(city || '여행 중')}</p>`
+    }
+      <div class="clocks"><div><div class="sm">${moving ? `${esc(moving.to)} 현지 시각` : '현지 시각'}</div><div class="clk">${fmtClock(nowL.min)}</div></div>${abroad ? `<div><div class="sm">한국 시각</div><div class="clk sub">${korea.date !== nowL.date ? (korea.date > nowL.date ? '다음 날 ' : '전날 ') : ''}${fmtClock(korea.min)}</div></div>` : ''}</div>
+      ${set.showWx && wx && !moving ? `<div class="wx"><span class="e">${WX_LABEL(wx.code)[0]}</span><div><div class="b">${WX_LABEL(wx.code)[1]} · ${wx.now}°</div><div class="sm">오늘 ${wx.min}° ~ ${wx.max}° · 비 ${wx.rain}%</div></div></div>` : ''}</section>`
     if (st) {
       head += `<section class="badge ${BADGE[st.kind]}"><span class="ic">${st.icon}</span><div><div class="bt">${esc(st.title)}</div><div class="bs">${nl(st.sub)}</div></div></section>`
       if (set.urgentOk && st.kind !== 'ok') head += `<p class="urgent">🚨 급한 일이면 시간 상관없이 전화 주세요. 계속 오면 확인할 수 있어요.</p>`
     }
     const noteFresh = set.note.trim() && Date.now() - set.noteAt < 36 * 3600_000
     if (noteFresh) head += `<section class="msg">💬 <b>오늘의 한마디</b><br>${nl(set.note.trim())}</section>`
-    if (cur || next) {
+    if (!moving && (cur || next)) {
       const tag = (p?: PlanData) => {
         const sp = p && shortSpan(p.title || p.place?.name || '일정')
         return sp ? `<span class="pill ${sp.kind === 'move' ? 'p-y' : 'p-y'}">${sp.kind === 'move' ? '이동' : '관람'} 중에는 전화 어려워요</span>` : ''

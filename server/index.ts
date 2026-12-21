@@ -22,7 +22,8 @@ import { apkFile, latestRelease, readApk } from './appRelease.ts'
 import { getSub, loadBundles, publicKey, removeSub, saveSub, sendTest, startNotifySchedule } from './notify.ts'
 import { createWidgetToken, widgetData, widgetMember } from './widget.ts'
 import { cityPoint, familyHtml, familyOk, familySettings, fetchWeather, updateFamily } from './family.ts'
-import { cityOf, pickTrip, zonedEpoch } from './widget.ts'
+import { pickTrip, zonedEpoch } from './widget.ts'
+import { whereAt } from './where.ts'
 import { localNow } from './reminders.ts'
 
 const PROD = process.env.NODE_ENV === 'production'
@@ -462,7 +463,8 @@ app.get('/family/:token', async (c) => {
   let wx = null
   if (set.showWx) {
     const pk = pickTrip(bundles, localNow('Asia/Seoul').date)
-    const city = pk ? cityOf(pk.b, localNow('Asia/Seoul').date) : ''
+    const w = pk ? whereAt(pk.b, new Date(), pk.b.trip.currency === 'KRW') : null
+    const city = w && w.phase === 'there' ? w.city : ''
     const pt = pk && city ? cityPoint(pk.b, city) : null
     if (pt) wx = await fetchWeather(pt.lat, pt.lng)
   }

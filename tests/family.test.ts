@@ -79,3 +79,28 @@ test('시간 대신 오전·오후·저녁만 적은 관광 일정도 그 시간
   assert.equal(statusAt(b2, '2027-01-31', 19 * 60, R).kind, 'ok') // 저녁 식사(식사)는 전화 가능
   assert.match(dayNote(b2, '2027-01-31', R), /피렌체 오후 관광 일정/)
 })
+
+test('가족 화면: 출국일 — 비행기 타기 전엔 한국, 타는 동안 이동 중, 도착 후엔 새 도시', () => {
+  const trip: TripBundle = {
+    id: 't1',
+    trip: { name: '유럽', start: '2027-01-24', end: '2027-02-02', cities: ['밀라노'], dayCities: { '2027-01-24': '밀라노' } },
+    plans: [
+      { date: '2027-01-24', time: '09:00', title: '인천공항 도착', category: 'etc' },
+      { date: '2027-01-24', time: '12:25', endTime: '18:05', title: '비행기 탑승', category: 'flight' },
+      { date: '2027-01-24', time: '20:30', title: '호텔 입실', category: 'stay' },
+    ],
+    bookings: [],
+    packs: [],
+  }
+  const pre = familyHtml([trip], ['a'], S, null, new Date(zonedEpoch('2027-01-24', 10 * 60, 'Asia/Seoul')))
+  assert.match(pre, /지금 · 1일차 · 한국<\/p><p class="big">인천/)
+  assert.doesNotMatch(pre, /이동 중<\/p>/)
+  const fly = familyHtml([trip], ['a'], S, null, new Date(zonedEpoch('2027-01-24', 15 * 60, 'Asia/Seoul')))
+  assert.match(fly, /✈️ 이동 중/)
+  assert.match(fly, /인천 → 밀라노/)
+  assert.match(fly, /비행기 타는 중이에요/)
+  assert.match(fly, /도착 예정 현지 오후 6:05 \(한국 오전 2:05\)/)
+  assert.doesNotMatch(fly, /지금 하는 일정/)
+  const there = familyHtml([trip], ['a'], S, null, new Date(zonedEpoch('2027-01-24', 19 * 60, 'Europe/Rome')))
+  assert.match(there, /지금 · 1일차 · 이탈리아<\/p><p class="big">밀라노/)
+})
