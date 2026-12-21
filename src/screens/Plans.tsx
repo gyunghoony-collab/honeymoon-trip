@@ -495,6 +495,14 @@ function PlanForm({ edit, onClose }: { edit: PlanEdit; onClose: () => void }) {
         <Chips value={f.category} options={catOptions} onChange={(v) => set({ category: v })} />
       </Field>
 
+      <Field label="연락 표시" hint="가족 화면에 ‘지금 전화 가능한지’로 보여요. 자동은 이동·관람만 전화 어려움">
+        <Segmented<string>
+          value={f.contact ?? 'auto'}
+          onChange={(v) => set({ contact: v === 'auto' ? undefined : (v as 'busy' | 'ok') })}
+          options={[{ value: 'auto', label: '자동' }, { value: 'busy', label: '전화 어려움' }, { value: 'ok', label: '전화 OK' }]}
+        />
+      </Field>
+
       <Field label="메모">
         <textarea className="field" value={f.memo ?? ''} placeholder="예약 여부, 꼭 먹을 메뉴, 가는 방법 등" onChange={(e) => set({ memo: e.target.value })} />
       </Field>

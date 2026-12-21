@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { familyHtml } from '../server/family.ts'
+import { familyHtml, familySettings, type FamilySettings } from '../server/family.ts'
+import { DEFAULT_RULES, statusAt, dayNote } from '../server/contact.ts'
 import { zonedEpoch } from '../server/widget.ts'
 import type { TripBundle } from '../server/reminders.ts'
 
@@ -9,7 +10,9 @@ const b: TripBundle = {
   trip: { name: '유럽 신혼여행', start: '2027-01-24', end: '2027-02-02', cities: ['밀라노', '피렌체', '파리'], dayCities: { '2027-01-24': '밀라노', '2027-01-27': '피렌체', '2027-01-31': '파리' } },
   plans: [
     { date: '2027-01-31', time: '10:00', title: '루브르 박물관', category: 'sight' },
-    { date: '2027-01-31', time: '14:00', title: '파리 스냅 촬영', category: 'sight', place: { name: '트로카데로 광장' } },
+    { date: '2027-01-31', time: '12:30', title: '점심 식당', category: 'food' },
+    { date: '2027-01-31', time: '14:00', title: '파리 스냅 촬영', category: 'sight', place: { name: '트로카데로 광장' }, contact: 'ok' },
+    { date: '2027-01-31', time: '16:00', title: '쇼핑', category: 'shop', contact: 'busy' },
   ],
   bookings: [
     { id: 'h', type: 'hotel', title: 'Hotel Paris <b>', date: '2027-01-31', endDate: '2027-02-02', code: 'SECRET-CODE-1', place: { name: 'Hotel Paris', address: '1 Rue X, Paris' } },
@@ -17,18 +20,45 @@ const b: TripBundle = {
   ],
   packs: [{ name: '여권', owner: 'both', done: false }],
 }
+const S: FamilySettings = { ...familySettings(), enabled: true, token: 'x', showHotel: true, showWx: true, showStatus: true, note: '', noteAt: 0, ...DEFAULT_RULES }
+const R = DEFAULT_RULES
+const at = (h: number, m = 0) => new Date(zonedEpoch('2027-01-31', h * 60 + m, 'Europe/Paris'))
 
-test('가족 화면: 지금 하는 일정·현지 시각, 예약번호는 안 보임, 글자 안전하게', () => {
-  const at = new Date(zonedEpoch('2027-01-31', 11 * 60 + 5, 'Europe/Paris'))
-  const html = familyHtml([b], ['경훈', '짝꿍'], true, at)
+test('연락 상태: 자는 시간·이동·관람·문자·괜찮음, 일정별 직접 지정', () => {
+  assert.equal(statusAt(b, '2027-01-31', 8 * 60, R).kind, 'flight')   // 07:00 비행 (150분)
+  assert.equal(statusAt(b, '2027-01-31', 3 * 60, R).kind, 'sleep')
+  assert.equal(statusAt(b, '2027-01-31', 11 * 60, R).kind, 'busy')    // 루브르 10~12
+  assert.equal(statusAt(b, '2027-01-31', 13 * 60, R).kind, 'ok')      // 점심
+  assert.equal(statusAt(b, '2027-01-31', 14 * 60 + 30, R).kind, 'ok') // 스냅은 "전화 OK"로 지정
+  assert.equal(statusAt(b, '2027-01-31', 16 * 60 + 30, R).kind, 'busy') // 쇼핑은 "전화 어려움"으로 지정
+  assert.equal(statusAt(b, '2027-01-31', 20 * 60 + 30, R).kind, 'text')
+  assert.equal(statusAt(b, '2027-01-31', 23 * 60 + 10, R).kind, 'sleep')
+  assert.equal(statusAt(b, '2027-01-31', 11 * 60, { ...R, autoBusy: false }).kind, 'ok')
+  assert.match(dayNote(b, '2027-01-31', R), /루브르 박물관·쇼핑/)
+})
+
+test('가족 화면: 현지·한국 시각, 날씨, 연락 상태, 한마디, 예약번호는 안 보임', () => {
+  const html = familyHtml([b], ['경훈', '짝꿍'], { ...S, note: '루브르 보고 저녁은 크레페!', noteAt: Date.now() }, { now: 4, code: 3, min: 1, max: 6, rain: 30 }, at(11, 5))
   assert.match(html, /경훈 ♥ 짝꿍의 유럽 신혼여행/)
-  assert.match(html, /8일차 · 파리 🇫🇷/)
-  assert.match(html, /현지 시각 오전 11:05 \(한국 오후 7:05\)/)
-  assert.match(html, /지금 하는 일정<\/p><p class="now-t">루브르 박물관/)
-  assert.match(html, /다음<\/p><p class="nx">14:00 파리 스냅 촬영/)
-  assert.match(html, /✈️ 비행기 베니스 → 파리/)
+  assert.match(html, /지금 · 8일차 🇫🇷/)
+  assert.match(html, /현지 시각<\/div><div class="clk">오전 11:05/)
+  assert.match(html, /한국 시각<\/div><div class="clk sub">오후 7:05/)
+  assert.match(html, /흐림 · 4°/)
+  assert.match(html, /오늘 1° ~ 6° · 비 30%/)
+  assert.match(html, /지금은 전화가 어려워요/)
+  assert.match(html, /루브르 박물관 중 · 문자·카톡을 남겨 주세요/)
+  assert.match(html, /오늘의 한마디<\/b><br>루브르 보고 저녁은 크레페!/)
+  assert.match(html, /한국 시간으로 연락하기 좋은 때/)
+  assert.match(html, /급한 일이면 시간 상관없이 전화/)
   assert.doesNotMatch(html, /SECRET-CODE-1|PNR999|여권/)
   assert.match(html, /Hotel Paris &lt;b&gt;/)
-  const noHotel = familyHtml([b], ['경훈', '짝꿍'], false, at)
-  assert.doesNotMatch(noHotel, /1 Rue X/)
+})
+
+test('가족 화면: 끄면 숨김, 자는 시간엔 문자 안내', () => {
+  const off = familyHtml([b], ['경훈'], { ...S, showWx: false, showStatus: false, showHotel: false }, { now: 4, code: 3, min: 1, max: 6, rain: 30 }, at(11, 5))
+  assert.doesNotMatch(off, /흐림|지금은 전화가|한국 시간으로 연락하기|1 Rue X/)
+  const night = familyHtml([b], ['경훈'], S, null, at(2, 0))
+  assert.match(night, /지금은 자는 시간이에요/)
+  assert.match(night, /전화 대신 문자만 남겨 주세요/)
+  assert.doesNotMatch(night, /class="wx"/)
 })

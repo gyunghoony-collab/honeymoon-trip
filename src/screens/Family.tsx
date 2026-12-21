@@ -1,11 +1,26 @@
 // 더보기 → 가족에게 보여 주기: 부모님께 보낼 보기 전용 링크 켜기·끄기
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Copy, ExternalLink, RefreshCw, Share2 } from 'lucide-react'
 import { api } from '../lib/api'
 import { Btn, Card, SectionTitle, SubPage } from '../components/ui'
 
-type Fam = { enabled: boolean; token: string; showHotel: boolean }
+type Fam = {
+  enabled: boolean
+  token: string
+  showHotel: boolean
+  showWx: boolean
+  showStatus: boolean
+  sleepFrom: number
+  sleepTo: number
+  textAfter: number
+  autoBusy: boolean
+  urgentOk: boolean
+  note: string
+}
+type Patch = Partial<Omit<Fam, 'token'>> & { renew?: boolean }
+const hourLabel = (h: number) => (h === 0 ? '밤 12시' : h < 12 ? `오전 ${h}시` : h === 12 ? '낮 12시' : `${h >= 18 ? '밤' : '오후'} ${h - 12}시`)
+const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
 
 export function FamilyPage({ onClose }: { onClose: () => void }) {
   const [f, setF] = useState<Fam | null>(null)
@@ -13,7 +28,7 @@ export function FamilyPage({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     api<Fam>('/api/family').then(setF, () => toast.error('인터넷이 연결되면 설정할 수 있어요.'))
   }, [])
-  const update = async (p: Partial<Fam> & { renew?: boolean }) => {
+  const update = async (p: Patch) => {
     setBusy(true)
     try {
       setF(await api<Fam>('/api/family', { body: p }))
@@ -23,6 +38,14 @@ export function FamilyPage({ onClose }: { onClose: () => void }) {
       setBusy(false)
     }
   }
+  const [note, setNote] = useState('')
+  const noteInit = useRef(false)
+  useEffect(() => {
+    if (f && !noteInit.current) {
+      noteInit.current = true
+      setNote(f.note)
+    }
+  }, [f])
   const link = f?.token ? `${location.origin}/family/${f.token}` : ''
   const copy = async () => {
     try {
@@ -60,6 +83,52 @@ export function FamilyPage({ onClose }: { onClose: () => void }) {
               <span>숙소 이름·주소도 보여 주기</span>
             </label>
           </Card>
+          <SectionTitle>연락 상태 (전화·문자 안내)</SectionTitle>
+          <Card className="mb-3">
+            <Check label="현지 시각·날씨 보여 주기" on={f.showWx} busy={busy} onChange={(v) => update({ showWx: v })} />
+            <Check label="연락 상태 보여 주기 (전화/문자)" on={f.showStatus} busy={busy} onChange={(v) => update({ showStatus: v })} />
+            <div className={f.showStatus ? '' : 'pointer-events-none opacity-40'}>
+              <HourPick label="자는 시간 시작 (현지)" value={f.sleepFrom} options={range(20, 23).concat([0, 1])} busy={busy} onChange={(v) => update({ sleepFrom: v })} />
+              <HourPick label="자는 시간 끝 (현지)" value={f.sleepTo} options={range(5, 10)} busy={busy} onChange={(v) => update({ sleepTo: v })} />
+              <HourPick label="이 시각 이후엔 문자 부탁 (현지)" value={f.textAfter} options={range(17, 22)} busy={busy} onChange={(v) => update({ textAfter: v })} />
+              <Check label={'이동·관람 중엔 "전화 어려움" 자동'} on={f.autoBusy} busy={busy} onChange={(v) => update({ autoBusy: v })} />
+              <Check label={'"급한 일은 전화 주세요" 안내'} on={f.urgentOk} busy={busy} onChange={(v) => update({ urgentOk: v })} />
+            </div>
+            <p className="mt-2 text-[12.5px] leading-snug text-sub">
+              일정마다 "전화 OK / 전화 어려움"을 따로 정할 수도 있어요 (일정 고치기 → 연락 표시). 일정에 시간을 안 적으면 바쁜지 알 수 없어요.
+            </p>
+          </Card>
+
+          <SectionTitle>오늘의 한마디</SectionTitle>
+          <Card className="mb-3">
+            <textarea
+              className="field"
+              rows={2}
+              maxLength={200}
+              value={note}
+              placeholder="예: 우피치 보고 저녁엔 티본스테이크 먹으러 가요 🥩"
+              onChange={(e) => setNote(e.target.value)}
+            />
+            <div className="mt-2 flex items-center gap-2">
+              <Btn small className="flex-1" disabled={busy || note === f.note} onClick={() => update({ note: note.trim() })}>
+                저장
+              </Btn>
+              {f.note && (
+                <Btn
+                  small
+                  variant="line"
+                  onClick={() => {
+                    setNote('')
+                    void update({ note: '' })
+                  }}
+                >
+                  지우기
+                </Btn>
+              )}
+            </div>
+            <p className="mt-2 text-[12.5px] text-sub">가족 화면 위쪽에 하루 동안 보여요 (쓴 지 36시간 뒤엔 자동으로 사라져요).</p>
+          </Card>
+
           {f.enabled && link && (
             <>
               <SectionTitle>보낼 링크</SectionTitle>
@@ -95,5 +164,29 @@ export function FamilyPage({ onClose }: { onClose: () => void }) {
         </>
       )}
     </SubPage>
+  )
+}
+
+function Check({ label, on, busy, onChange }: { label: string; on: boolean; busy: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-3 border-b border-line py-2.5 text-[15px] last:border-0">
+      <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={on} disabled={busy} onChange={(e) => onChange(e.target.checked)} />
+      <span className="flex-1">{label}</span>
+    </label>
+  )
+}
+
+function HourPick({ label, value, options, busy, onChange }: { label: string; value: number; options: number[]; busy: boolean; onChange: (v: number) => void }) {
+  return (
+    <label className="flex items-center gap-3 border-b border-line py-2 text-[15px] last:border-0">
+      <span className="flex-1">{label}</span>
+      <select className="field !h-10 !w-auto !py-0" value={value} disabled={busy} onChange={(e) => onChange(Number(e.target.value))}>
+        {options.map((h) => (
+          <option key={h} value={h}>
+            {hourLabel(h)}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }

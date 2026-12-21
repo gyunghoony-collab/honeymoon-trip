@@ -33,6 +33,8 @@ export type Plan = {
   bookingId?: string
   /** 이 일정에 챙길 것 (안 챙긴 게 있으면 알림으로 알려 줌) */
   prep?: Prep[]
+  /** 가족 화면의 연락 표시: 'busy' 전화 어려움 · 'ok' 전화 OK · 없으면 자동 */
+  contact?: 'busy' | 'ok'
 }
 export type Prep = { id: string; text: string; done?: boolean }
 

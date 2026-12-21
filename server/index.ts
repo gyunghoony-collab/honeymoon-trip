@@ -21,7 +21,9 @@ import { importLegacy } from './legacy.ts'
 import { apkFile, latestRelease, readApk } from './appRelease.ts'
 import { getSub, loadBundles, publicKey, removeSub, saveSub, sendTest, startNotifySchedule } from './notify.ts'
 import { createWidgetToken, widgetData, widgetMember } from './widget.ts'
-import { familyHtml, familyOk, familySettings, updateFamily } from './family.ts'
+import { cityPoint, familyHtml, familyOk, familySettings, fetchWeather, updateFamily } from './family.ts'
+import { cityOf, pickTrip } from './widget.ts'
+import { localNow } from './reminders.ts'
 
 const PROD = process.env.NODE_ENV === 'production'
 const DIST = join(process.cwd(), 'dist')
@@ -435,7 +437,14 @@ app.get('/api/widget', (c) => {
 // ── 가족용 보기 전용 링크 ───────────────────────────────────
 app.get('/api/family', (c) => c.json(familySettings()))
 app.post('/api/family', async (c) => {
-  const body = z.object({ enabled: z.boolean().optional(), showHotel: z.boolean().optional(), renew: z.boolean().optional() }).safeParse(await c.req.json().catch(() => null))
+  const hour = z.number().int().min(0).max(23)
+  const body = z
+    .object({
+      enabled: z.boolean(), showHotel: z.boolean(), showWx: z.boolean(), showStatus: z.boolean(), autoBusy: z.boolean(), urgentOk: z.boolean(), renew: z.boolean(),
+      sleepFrom: hour, sleepTo: hour, textAfter: hour, note: z.string().max(200),
+    })
+    .partial()
+    .safeParse(await c.req.json().catch(() => null))
   if (!body.success) return c.json({ error: 'bad request' }, 400)
   return c.json(updateFamily(body.data))
 })
@@ -443,11 +452,21 @@ app.post('/api/family', async (c) => {
 app.all('/api/*', (c) => c.json({ error: 'not found' }, 404))
 
 // 가족이 보는 화면 (로그인 없음, 열쇠가 맞고 켜져 있을 때만)
-app.get('/family/:token', (c) => {
+app.get('/family/:token', async (c) => {
   c.header('cache-control', 'no-store')
   c.header('x-robots-tag', 'noindex')
   if (!familyOk(c.req.param('token'))) return c.html('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><p style="font-family:sans-serif;padding:40px;text-align:center;color:#6c6359">이 링크는 지금 볼 수 없어요.</p>', 404)
-  return c.html(familyHtml(loadBundles(), members().map((m) => m.name), familySettings().showHotel))
+  const set = familySettings()
+  const bundles = loadBundles()
+  // 현지 날씨: 지금 있는 도시의 좌표로 (못 가져오면 그 줄만 숨김)
+  let wx = null
+  if (set.showWx) {
+    const pk = pickTrip(bundles, localNow('Asia/Seoul').date)
+    const city = pk ? cityOf(pk.b, localNow('Asia/Seoul').date) : ''
+    const pt = pk && city ? cityPoint(pk.b, city) : null
+    if (pt) wx = await fetchWeather(pt.lat, pt.lng)
+  }
+  return c.html(familyHtml(bundles, members().map((m) => m.name), set, wx))
 })
 
 // ── 안드로이드 앱(TWA) ─────────────────────────────────────
