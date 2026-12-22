@@ -1,7 +1,7 @@
 // 지도: 일차별 색깔 번호 핀과 이동 순서 선. 핀을 누르면 아래에 카드 → 구글맵 길찾기
 import { useEffect, useMemo, useState } from 'react'
 import L from 'leaflet'
-import { MapContainer, Marker, Polyline, TileLayer, CircleMarker, Tooltip, useMap, useMapEvents } from 'react-leaflet'
+import { MapContainer, Marker, Polyline, CircleMarker, Tooltip, useMap, useMapEvents } from 'react-leaflet'
 import { ChevronLeft, LocateFixed, MapPinOff, Navigation, Pencil, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useItems } from '../lib/db'
@@ -11,7 +11,7 @@ import { useTrip } from '../lib/trip'
 import type { Item } from '../lib/types'
 import { groupLabel, groupPins, routePoints, type Pin, type PinGroup } from '../lib/pins'
 import { Header } from '../components/Header'
-import { useTiles } from '../lib/tiles'
+import { MapTiles } from '../components/MapTiles'
 import { Btn, Chips, Sheet } from '../components/ui'
 import { PlanSheet, sortPlans, whenLabel, type PlanEdit } from './Plans'
 import { AutoPlacesSheet, usePlacesToFind } from '../components/AutoPlaces'
@@ -22,7 +22,6 @@ const canHover = () => typeof matchMedia === 'function' && matchMedia('(hover: h
 let lastFilter: string | undefined
 
 export function MapScreen() {
-  const tiles = useTiles()
   const { tripId, days, today, phase, dayNo, cityOf } = useTrip()
   const plans = useItems('plan', tripId)
   const [filter, setFilter] = useState<string>(() => lastFilter ?? (phase === 'during' ? today : 'all'))
@@ -90,7 +89,7 @@ export function MapScreen() {
       </div>
       <div className="relative isolate min-h-0 flex-1">
         <MapContainer center={[45.46, 9.19]} zoom={5} zoomControl={false} className="h-full w-full" attributionControl>
-          <TileLayer key={tiles.url} url={tiles.url} subdomains={tiles.subdomains} crossOrigin="anonymous" maxZoom={tiles.maxZoom} attribution={tiles.attribution} />
+          <MapTiles />
           {lines.map((l, i) => (
             <Polyline key={i} positions={l.pts} pathOptions={{ color: l.color, weight: 3, opacity: 0.7, dashArray: '6 6' }} />
           ))}

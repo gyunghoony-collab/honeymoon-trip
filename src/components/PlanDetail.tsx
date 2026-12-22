@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { CalendarClock, Check, ExternalLink, MapPin, Navigation, Pencil, Star, Undo2, Ban } from 'lucide-react'
 import L from 'leaflet'
-import { MapContainer, Marker, TileLayer } from 'react-leaflet'
+import { MapContainer, Marker } from 'react-leaflet'
 import { patchItem, useItems } from '../lib/db'
-import { useTiles } from '../lib/tiles'
+import { MapTiles } from './MapTiles'
 import { useTrip } from '../lib/trip'
 import { PLAN_CATS, directionsUrl, mapsUrl } from '../lib/labels'
 import { longDate } from '../lib/dates'
@@ -31,7 +31,6 @@ export function PlanDetail({ id, onEdit, onClose }: { id: string; onEdit: () => 
   const { tripId, dayNo, cityOf } = useTrip()
   const plans = useItems('plan', tripId)
   const bookings = useItems('booking', tripId)
-  const tiles = useTiles()
   const item = plans?.find((p) => p.id === id)
   const [skipping, setSkipping] = useState(false)
   const [reason, setReason] = useState<SkipReason>('other')
@@ -77,7 +76,7 @@ export function PlanDetail({ id, onEdit, onClose }: { id: string; onEdit: () => 
       {hasPos && (
         <div className="relative isolate mt-4 h-[190px] overflow-hidden rounded-[20px] ring-1 ring-line">
           <MapContainer center={[pl!.lat!, pl!.lng!]} zoom={16} zoomControl={false} scrollWheelZoom={false} className="h-full w-full" attributionControl>
-            <TileLayer key={tiles.url} url={tiles.url} subdomains={tiles.subdomains} crossOrigin="anonymous" maxZoom={tiles.maxZoom} attribution={tiles.attribution} />
+            <MapTiles />
             <Marker position={[pl!.lat!, pl!.lng!]} icon={dot} />
           </MapContainer>
         </div>

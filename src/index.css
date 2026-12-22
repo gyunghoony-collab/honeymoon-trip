@@ -138,7 +138,7 @@ textarea.field {
 }
 .leaflet-container {
   font-family: var(--font-sans);
-  background: var(--card2);
+  background: #e9e5dd; /* 지도 그림이 아직 없는 칸: 어두운 화면에서도 검게 보이지 않게 지도 바탕색 */
 }
 .leaflet-control-attribution {
   font-size: 9px !important;

@@ -1,15 +1,14 @@
 // 컴퓨터 화면의 일정 옆에 붙는 하루 지도: 그날 장소를 순서 번호로 보여 주고, 누르면 그 일정을 엽니다.
 import { useEffect, useMemo } from 'react'
 import L from 'leaflet'
-import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, ZoomControl, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Polyline, Popup, Tooltip, ZoomControl, useMap } from 'react-leaflet'
 import { MapPinOff } from 'lucide-react'
 import type { Item } from '../lib/types'
-import { useTiles } from '../lib/tiles'
+import { MapTiles } from './MapTiles'
 import { groupIcon, pinMeta, PinLines, useClusters, ClusterMarker, type Pin } from '../screens/MapView'
 import { groupPins, numberPins, routePoints, type PinGroup } from '../lib/pins'
 
 export function DayMap({ list, color, hoverId, onPick, onHover, label }: { list: Item<'plan'>[]; color: string; hoverId?: string | null; onPick: (p: Item<'plan'>) => void; onHover?: (id: string | null) => void; label: string }) {
-  const tiles = useTiles()
   const pins = useMemo(() => {
     const no = numberPins(list)
     const out: Pin[] = []
@@ -27,7 +26,7 @@ export function DayMap({ list, color, hoverId, onPick, onHover, label }: { list:
   return (
     <div className="relative isolate h-full overflow-hidden rounded-[24px] bg-card2 shadow-card ring-1 ring-line">
       <MapContainer center={[45.46, 9.19]} zoom={5} zoomControl={false} className="h-full w-full" attributionControl>
-        <TileLayer key={tiles.url} url={tiles.url} subdomains={tiles.subdomains} crossOrigin="anonymous" maxZoom={tiles.maxZoom} attribution={tiles.attribution} />
+        <MapTiles />
         {route.length > 1 && <Polyline positions={route} pathOptions={{ color, weight: 3, opacity: 0.7, dashArray: '6 6' }} />}
         <DayPins groups={groups} hoverId={hoverId} onPick={onPick} onHover={onHover} />
         <ZoomControl position="bottomright" />

@@ -30,7 +30,7 @@ const PROD = process.env.NODE_ENV === 'production'
 const DIST = join(process.cwd(), 'dist')
 const app = new Hono<{ Variables: { member: Member } }>()
 
-app.use('*', secureHeaders({ crossOriginEmbedderPolicy: false, crossOriginResourcePolicy: false, contentSecurityPolicy: undefined }))
+app.use('*', secureHeaders({ crossOriginEmbedderPolicy: false, crossOriginResourcePolicy: false, contentSecurityPolicy: undefined, referrerPolicy: 'strict-origin-when-cross-origin' }))
 app.use('/api/*', compress())
 
 // 다른 사이트에서 몰래 요청을 보내는 공격(CSRF) 방지: 쓰기 요청엔 우리 앱만 붙이는 머리표가 있어야 함
