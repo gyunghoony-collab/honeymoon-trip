@@ -2,11 +2,11 @@
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
-  Bell, BookHeart, ClipboardPaste, ChevronRight, HeartHandshake, LayoutGrid, Siren, ClipboardCheck, Copy, Download, Map as MapIcon, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet,
+  Bell, BookHeart, ClipboardPaste, ChevronRight, HeartHandshake, LayoutGrid, Siren, Copy, Download, Map as MapIcon, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet,
 } from 'lucide-react'
 import type { MeInfo } from '../App'
 import { api } from '../lib/api'
-import { db, setMeta, useItems, useTrips } from '../lib/db'
+import { db, useItems, useTrips } from '../lib/db'
 import { shortDate } from '../lib/dates'
 import { refreshMe, resetLocal, syncNow, useSyncState } from '../lib/sync'
 import { useTrip } from '../lib/trip'
@@ -20,7 +20,6 @@ import { TripSheet } from './TripSettings'
 import { TripPicker } from './TripPicker'
 import { BackupsPage } from './Backups'
 import { manualCheck, readUpdate, useAppUpdate } from '../lib/appUpdate'
-import { CHECKLIST_TOTAL, ChecklistPage, checklistDone } from './Checklist'
 import { OfflineMapsPage } from './OfflineMaps'
 import { takeParam } from '../lib/deeplink'
 import { compareVersions } from '../lib/version'
@@ -44,19 +43,6 @@ export function MoreScreen({ info }: { info: MeInfo }) {
   const notes = useItems('note', tripId)
   const outfits = useItems('outfit', tripId)
   const trips = useTrips()
-
-  const importLegacy = async () => {
-    if (!confirm('예전 앱의 일정·예약·준비물을 새 여행으로 가져올까요?')) return
-    try {
-      const r = await api<{ count?: Record<string, number>; activeTripId?: string }>('/api/import-legacy', { body: {} })
-      await syncNow()
-      if (r.activeTripId) await setMeta('activeTripId', r.activeTripId)
-      await refreshMe()
-      if (r.count) toast.success(`가져왔어요: 일정 ${r.count.plan}개, 예약 ${r.count.booking}개`)
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '가져오지 못했어요')
-    }
-  }
 
   const logout = async () => {
     const pending = await db.outbox.count()
@@ -106,7 +92,6 @@ export function MoreScreen({ info }: { info: MeInfo }) {
           />
           <Row icon={ClipboardPaste} title="일정 한 번에 바꾸기" sub="받은 수정안을 붙여 넣으면 바뀌는 곳을 먼저 보여 줘요" onClick={() => setPage('patch')} />
           <Row icon={ShieldCheck} title="자동 백업 · 되돌리기" sub="매일 새벽 4시 · 7일치 보관" onClick={() => setPage('backup')} />
-          {!info.legacyImported && <Row icon={Download} title="예전 앱에서 가져오기" sub="예전 앱 데이터는 읽기만 하고 바꾸지 않아요" onClick={importLegacy} />}
           <a href="/api/export" download className="block">
             <Row icon={Download} title="백업 내려받기" sub="모든 일정·예약·사진을 파일 하나로 저장" />
           </a>
@@ -122,7 +107,6 @@ export function MoreScreen({ info }: { info: MeInfo }) {
           />
           <Row icon={LayoutGrid} title="홈 화면 위젯" sub="다음 일정 · 오늘 예약을 홈 화면에" onClick={() => setSheet('widget')} />
           <UpdateCheckRow />
-          <Row icon={ClipboardCheck} title="설치 점검표" sub={`${CHECKLIST_TOTAL}개 중 ${checklistDone()}개 확인`} onClick={() => setPage('check')} />
         </List>
 
         <SectionTitle>계정</SectionTitle>
@@ -138,7 +122,6 @@ export function MoreScreen({ info }: { info: MeInfo }) {
       {page === 'outfit' && <OutfitsPage onClose={() => setPage(null)} />}
       {page === 'note' && <NotesPage onClose={() => setPage(null)} />}
       {page === 'backup' && <BackupsPage onClose={() => setPage(null)} />}
-      {page === 'check' && <ChecklistPage onClose={() => setPage(null)} />}
       {page === 'maps' && <OfflineMapsPage onClose={() => setPage(null)} />}
       {page === 'notify' && <NotifyPage onClose={() => setPage(null)} />}
       {page === 'emergency' && <EmergencyPage onClose={() => setPage(null)} />}

@@ -10,14 +10,13 @@ import { compress } from 'hono/compress'
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { db, applyChanges, currentRev, itemsSince, getMeta } from './db.ts'
+import { db, applyChanges, currentRev, itemsSince } from './db.ts'
 import {
   SESSION_COOKIE, SESSION_DAYS, allowAttempt, authMeta, changePassword, checkPassword, createSession,
   deleteSession, members, sessionMember, setupAuth, updateNames, type Member,
   createRecoveryCode, recoveryInfo, checkRecoveryCode,
 } from './auth.ts'
 import { listBackups, makeBackup, restoreBackup, startBackupSchedule } from './backup.ts'
-import { importLegacy } from './legacy.ts'
 import { apkFile, latestRelease, readApk } from './appRelease.ts'
 import { getSub, loadBundles, publicKey, removeSub, saveSub, sendTest, startNotifySchedule } from './notify.ts'
 import { createWidgetToken, widgetData, widgetMember } from './widget.ts'
@@ -90,7 +89,7 @@ app.use('/api/*', async (c, next) => {
 })
 
 app.get('/api/health', (c) => c.json({ ok: true }))
-app.get('/api/me', (c) => c.json({ me: c.get('member'), members: members(), legacyImported: Boolean(getMeta('legacyImported')), recovery: recoveryInfo() }))
+app.get('/api/me', (c) => c.json({ me: c.get('member'), members: members(), recovery: recoveryInfo() }))
 
 app.post('/api/recovery-code', (c) => c.json({ code: createRecoveryCode() }))
 
@@ -328,7 +327,7 @@ app.get('/api/fx', async (c) => {
   }
 })
 
-// ── 백업·가져오기 ─────────────────────────────────────────
+// ── 백업 내려받기 ─────────────────────────────────────────
 app.get('/api/export', (c) => {
   const items = db.prepare('SELECT id, trip_id AS tripId, kind, data, deleted FROM items WHERE deleted = 0').all() as any[]
   const files = db.prepare('SELECT id, mime, data FROM files').all() as Array<{ id: string; mime: string; data: Uint8Array }>
@@ -343,17 +342,6 @@ app.get('/api/export', (c) => {
     'content-type': 'application/json',
     'content-disposition': `attachment; filename="honeymoon-backup-${date}.json"`,
   })
-})
-
-app.post('/api/import-legacy', async (c) => {
-  try {
-    const result = await importLegacy(c.get('member').id)
-    if (result.ok) broadcast('rev', String(currentRev()))
-    return c.json(result, result.ok ? 200 : 409)
-  } catch (e) {
-    console.error(e)
-    return c.json({ ok: false, message: '가져오는 중 문제가 생겼습니다.' }, 500)
-  }
 })
 
 // ── 자동 백업·되돌리기 ─────────────────────────────────────
