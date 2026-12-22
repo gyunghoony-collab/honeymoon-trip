@@ -54,15 +54,18 @@ export function OfflinePage({ onClose }: { onClose: () => void }) {
     },
     { title: '바우처·사진', ok: !!files && files.have === files.total, sub: !files ? '확인 중' : files.total ? `${files.have}/${files.total}개 저장됨` : '저장할 파일 없음' },
     { title: '보여 주기 카드', ok: nameDone === wanted.length, sub: wanted.length ? `현지 말 이름 ${nameDone}/${wanted.length}곳 저장됨` : '따로 받을 것 없음' },
-    {
-      title: '앱 지도',
-      ok: tiles.canPrefetch && mapDone === cities.length,
-      sub: !tiles.canPrefetch
-        ? '지도 키가 없어 한 번 본 곳만 저장돼요'
-        : maps.busy
-          ? `${maps.busy.city} 받는 중 ${Math.round(maps.busy.value * 100)}%`
-          : `${mapDone}/${cities.length}개 도시 저장됨${maps.failed ? ' · 일부는 실패, 다시 눌러 주세요' : ''}`,
-    },
+    // 지도 키가 없으면 미리 받을 수 없으므로 점검에서 뺌 (길찾기는 구글맵 오프라인 지도로)
+    ...(tiles.canPrefetch
+      ? [
+          {
+            title: '앱 지도',
+            ok: mapDone === cities.length,
+            sub: maps.busy
+              ? `${maps.busy.city} 받는 중 ${Math.round(maps.busy.value * 100)}%`
+              : `${mapDone}/${cities.length}개 도시 저장됨${maps.failed ? ' · 일부는 실패, 다시 눌러 주세요' : ''}`,
+          },
+        ]
+      : []),
   ]
   const done = items.filter((i) => i.ok).length
   const all = done === items.length && !sync.rejected
@@ -100,7 +103,7 @@ export function OfflinePage({ onClose }: { onClose: () => void }) {
         평소에는 알아서 저장돼요{tiles.canPrefetch ? ' (지도는 Wi-Fi에서만, 이 버튼은 데이터로도 받아요 · 도시당 10~25MB)' : ''}.
       </p>
       <p className="mt-5 rounded-[20px] bg-warn-soft p-4 text-[14px] leading-relaxed text-warn">
-        <b>길찾기는 따로:</b> 구글맵 앱에서 가는 도시의 <b>오프라인 지도</b>를 내려받아 주세요. 앱이 대신 받을 수 없어요.
+        <b>길찾기는 따로:</b> 구글맵 앱에서 가는 도시의 <b>오프라인 지도</b>를 내려받아 주세요. 앱이 대신 받을 수 없어요.{!tiles.canPrefetch && ' 앱 안 지도는 인터넷이 없으면 한 번 본 곳만 보여요.'}
       </p>
     </SubPage>
   )
