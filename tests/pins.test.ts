@@ -48,3 +48,16 @@ test('날짜 없는 "가고 싶은 곳"은 ♥', () => {
   const g = groupPins([pin(plan('w', '', 45, 9), 1)])
   assert.equal(groupLabel(g[0]), '♥')
 })
+
+test('공항 도착·탑승이 600m 안이면 한 묶음, 일반 관광지는 20m 밖이면 따로, 같은 묶음 안은 선을 안 그림', async () => {
+  const { routePoints } = await import('../src/lib/pins.ts')
+  const a = plan('a', '2027-01-24', 37.4602, 126.4407, '인천공항 2터미널 도착')
+  const b = plan('b', '2027-01-24', 37.4640, 126.4440, '비행기 탑승')
+  const c = plan('c', '2027-01-25', 45.4642, 9.19, '두오모')
+  const d = plan('d', '2027-01-25', 45.4655, 9.1905, '갈레리아')
+  const pins = [pin(a, 1), pin(b, 2), pin(c, 3), pin(d, 4)]
+  const g = groupPins(pins)
+  assert.deepEqual(g.map((x) => x.pins.length), [2, 1, 1])
+  assert.equal(routePoints(g, pins.slice(0, 2)).length, 1)
+  assert.equal(routePoints(g, pins.slice(2)).length, 2)
+})

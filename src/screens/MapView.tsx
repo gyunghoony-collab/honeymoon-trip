@@ -9,7 +9,7 @@ import { shortDate } from '../lib/dates'
 import { DAY_COLORS, directionsUrl } from '../lib/labels'
 import { useTrip } from '../lib/trip'
 import type { Item } from '../lib/types'
-import { groupLabel, groupPins, type Pin, type PinGroup } from '../lib/pins'
+import { groupLabel, groupPins, routePoints, type Pin, type PinGroup } from '../lib/pins'
 import { Header } from '../components/Header'
 import { useTiles } from '../lib/tiles'
 import { Btn, Chips, Sheet } from '../components/ui'
@@ -41,12 +41,12 @@ export function MapScreen() {
   const toFind = usePlacesToFind(plans)
   const { pins, groups, lines, noPlace } = useMemo(() => {
     const pins: Pin[] = []
-    const lines: Array<{ color: string; pts: [number, number][] }> = []
+    const dayPins: Array<{ color: string; pins: Pin[] }> = []
     const noPlace: Item<'plan'>[] = []
     const groups = filter === 'all' ? [...days, ''] : [filter === 'wish' ? '' : filter]
     for (const d of groups) {
       const list = sortPlans((plans ?? []).filter((p) => p.data.date === d))
-      const pts: [number, number][] = []
+      const mine: Pin[] = []
       let n = 0
       for (const p of list) {
         const pl = p.data.place
@@ -55,12 +55,15 @@ export function MapScreen() {
           continue
         }
         n++
-        pins.push({ item: p, n, color: colorOf(d), lat: pl.lat, lng: pl.lng })
-        pts.push([pl.lat, pl.lng])
+        const pin = { item: p, n, color: colorOf(d), lat: pl.lat, lng: pl.lng }
+        pins.push(pin)
+        mine.push(pin)
       }
-      if (d && pts.length > 1) lines.push({ color: colorOf(d), pts })
+      if (d && mine.length > 1) dayPins.push({ color: colorOf(d), pins: mine })
     }
-    return { pins, groups: groupPins(pins), lines, noPlace }
+    const grouped = groupPins(pins)
+    const lines = dayPins.map((x) => ({ color: x.color, pts: routePoints(grouped, x.pins) })).filter((l) => l.pts.length > 1)
+    return { pins, groups: grouped, lines, noPlace }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plans, filter, days])
 

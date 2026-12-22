@@ -6,7 +6,7 @@ import { MapPinOff } from 'lucide-react'
 import type { Item } from '../lib/types'
 import { useTiles } from '../lib/tiles'
 import { groupIcon, pinMeta, PinLines, useClusters, ClusterMarker, type Pin } from '../screens/MapView'
-import { groupPins, numberPins, type PinGroup } from '../lib/pins'
+import { groupPins, numberPins, routePoints, type PinGroup } from '../lib/pins'
 
 export function DayMap({ list, color, hoverId, onPick, onHover, label }: { list: Item<'plan'>[]; color: string; hoverId?: string | null; onPick: (p: Item<'plan'>) => void; onHover?: (id: string | null) => void; label: string }) {
   const tiles = useTiles()
@@ -22,12 +22,13 @@ export function DayMap({ list, color, hoverId, onPick, onHover, label }: { list:
   }, [list, color])
   const groups = useMemo(() => groupPins(pins), [pins])
   const noPlace = list.length - pins.length
+  const route = useMemo(() => routePoints(groups, pins), [groups, pins])
 
   return (
     <div className="relative isolate h-full overflow-hidden rounded-[24px] bg-card2 shadow-card ring-1 ring-line">
       <MapContainer center={[45.46, 9.19]} zoom={5} zoomControl={false} className="h-full w-full" attributionControl>
         <TileLayer key={tiles.url} url={tiles.url} subdomains={tiles.subdomains} crossOrigin="anonymous" maxZoom={tiles.maxZoom} attribution={tiles.attribution} />
-        {pins.length > 1 && <Polyline positions={pins.map((p) => [p.lat, p.lng] as [number, number])} pathOptions={{ color, weight: 3, opacity: 0.7, dashArray: '6 6' }} />}
+        {route.length > 1 && <Polyline positions={route} pathOptions={{ color, weight: 3, opacity: 0.7, dashArray: '6 6' }} />}
         <DayPins groups={groups} hoverId={hoverId} onPick={onPick} onHover={onHover} />
         <ZoomControl position="bottomright" />
         <Fit pins={pins} />
