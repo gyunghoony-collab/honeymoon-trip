@@ -4,62 +4,23 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Navigation, X } from 'lucide-react'
 import { useBackHandler } from '../lib/back'
-import { api } from '../lib/api'
+import { fetchLocalName, useSavedNames } from '../lib/localName'
+import { LANGS, isSaved, langForPlace, wantedLocalNames } from '../lib/placeLang'
 import { directionsUrl } from '../lib/labels'
 import type { Place } from '../lib/types'
 
-type Lang = { code: string; flag: string; name: string; ask: string }
-const LANGS: Record<string, Lang> = {
-  it: { code: 'it', flag: '🇮🇹', name: '이탈리아어', ask: 'Per favore, mi porti a:' },
-  fr: { code: 'fr', flag: '🇫🇷', name: '프랑스어', ask: "S'il vous plaît, emmenez-moi à :" },
-  es: { code: 'es', flag: '🇪🇸', name: '스페인어', ask: 'Por favor, lléveme a:' },
-  de: { code: 'de', flag: '🇩🇪', name: '독일어', ask: 'Bitte bringen Sie mich zu:' },
-  ja: { code: 'ja', flag: '🇯🇵', name: '일본어', ask: 'ここまでお願いします：' },
-  en: { code: 'en', flag: '🌐', name: '영어', ask: 'Please take me to:' },
-}
-const KO: Lang = { code: 'ko', flag: '🇰🇷', name: '한국어', ask: '여기로 가 주세요:' }
-const CITY_LANG: Array<[RegExp, string]> = [
-  [/italia|italy|milan|milano|밀라노|firenze|florence|피렌체|venezia|venice|베니스|베네치아|roma|rome|로마|napoli|나폴리|como|코모|verona|베로나|pisa|피사/i, 'it'],
-  [/france|paris|파리|nice|니스|lyon|리옹|marseille|마르세유/i, 'fr'],
-  [/españa|spain|madrid|마드리드|barcelona|바르셀로나|sevilla|세비야/i, 'es'],
-  [/deutschland|germany|münchen|munich|뮌헨|berlin|베를린|frankfurt|프랑크푸르트|wien|vienna|비엔나|österreich|austria|zürich|zurich|취리히/i, 'de'],
-  [/japan|日本|tokyo|東京|도쿄|osaka|大阪|오사카|kyoto|교토/i, 'ja'],
-]
-/** 좌표로 나라 짐작 (대략적인 사각형: 한국·이탈리아·프랑스) */
-const inBox = (p: Place, [s, w, n, e]: [number, number, number, number]) => p.lat != null && p.lng != null && p.lat >= s && p.lat <= n && p.lng >= w && p.lng <= e
-/** 장소가 있는 나라의 말: 주소 글자 → 좌표 → 일정 도시 순으로 판단 (한국 안이면 한국어) */
-export function langForPlace(place: Place, city?: string): Lang {
-  if (/대한민국|south korea|korea/i.test(place.address ?? '') || inBox(place, [33, 124.5, 38.7, 131])) return KO
-  const byAddr = langFor(place.address)
-  if (byAddr !== LANGS.en) return byAddr
-  if (inBox(place, [35.4, 6.6, 47.1, 18.6])) return LANGS.it
-  if (inBox(place, [41.2, -5.2, 51.2, 9.6])) return LANGS.fr
-  return langFor(city, place.name)
-}
-export function langFor(...hints: Array<string | undefined>): Lang {
-  const text = hints.filter(Boolean).join(' ')
-  for (const [re, code] of CITY_LANG) if (re.test(text)) return LANGS[code]
-  return LANGS.en
-}
-
-const HANGUL = /[\uac00-\ud7a3]/
-/** 이름·주소가 한국어로만 적혀 있고 외국 장소면, 그 나라 말 이름·주소를 서버에서 받아 옵니다 (실패하면 적어 둔 그대로 보여 줌) */
-function useLocalName(place: Place | null, lang: Lang) {
-  const [res, setRes] = useState<{ key: string; name: string; address: string } | null>(null)
-  const need = !!place && lang.code !== 'ko' && lang.code !== 'en' && place.lat != null && place.lng != null && HANGUL.test(`${place.name}${place.address ?? ''}`)
-  const key = need ? `${place!.lat},${place!.lng},${lang.code}` : ''
+/** 이름·주소가 한국어로만 적혀 있고 외국 장소면 그 나라 말 이름·주소를 보여 줍니다. 저장해 둔 것이 있으면 인터넷 없이도 */
+function useLocalName(place: Place | null, city?: string) {
+  const saved = useSavedNames()
+  const [failed, setFailed] = useState('')
+  const [w] = wantedLocalNames([{ place, city }])
+  const hit = w ? saved[w.key] : undefined
+  const need = !!w && !isSaved(hit, Date.now())
   useEffect(() => {
-    if (!need) return
-    let live = true
-    api<{ name: string; address: string }>(`/api/localname?lat=${place!.lat}&lon=${place!.lng}&lang=${lang.code}`)
-      .then((r) => live && setRes({ key, ...r }))
-      .catch(() => {})
-    return () => {
-      live = false
-    }
+    if (need) void fetchLocalName(w).then((ok) => !ok && setFailed(w.key))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
-  return { loading: need && res?.key !== key, name: res?.key === key ? res.name : '', address: res?.key === key ? res.address : '' }
+  }, [w?.key, need])
+  return { loading: need && failed !== w.key, name: hit?.name ?? '', address: hit?.address ?? '' }
 }
 
 export function ShowCard({ place, city, phone, label, onClose }: { place: Place | null; city?: string; phone?: string; label?: string; onClose: () => void }) {
@@ -84,7 +45,7 @@ export function ShowCard({ place, city, phone, label, onClose }: { place: Place 
   }, [open, onClose])
 
   const lang = place ? langForPlace(place, city) : LANGS.en
-  const local = useLocalName(place, lang)
+  const local = useLocalName(place, city)
   if (!place) return null
   const shownName = local.name || place.name
   const shownAddr = local.address || place.address || ''

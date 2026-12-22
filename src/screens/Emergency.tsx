@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Phone, Plus } from 'lucide-react'
 import { saveItem, useItems } from '../lib/db'
 import { useTrip } from '../lib/trip'
-import { langFor } from '../components/ShowCard'
+import { langFor } from '../lib/placeLang'
 import { Btn, Card, Field, SectionTitle, Sheet, SubPage, cx } from '../components/ui'
 
 type Embassy = { name: string; where: string; tel: string }

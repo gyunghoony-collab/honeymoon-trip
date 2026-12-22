@@ -290,7 +290,7 @@ app.get('/api/localname', async (c) => {
       headers: { 'user-agent': 'honeymoon-trip-app' },
       signal: AbortSignal.timeout(8000),
     })
-    if (!r.ok) return c.json({ name: '', address: '' })
+    if (!r.ok) return c.json({ error: 'unavailable' }, 502)
     const j = (await r.json()) as { name?: string; display_name?: string; address?: Record<string, string> }
     const a = j.address ?? {}
     const road = [a.road || a.pedestrian || a.square, a.house_number].filter(Boolean).join(' ')
@@ -301,7 +301,7 @@ app.get('/api/localname', async (c) => {
     localCache.set(key, out)
     return c.json(out)
   } catch {
-    return c.json({ name: '', address: '' })
+    return c.json({ error: 'unavailable' }, 502)
   }
 })
 

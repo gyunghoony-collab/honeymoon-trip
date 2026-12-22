@@ -4,6 +4,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, CircleAlert, CloudCheck, Download, LoaderCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { db, useMeta } from '../lib/db'
+import { saveLocalNames, useSavedNames, useWantedNames } from '../lib/localName'
+import { isSaved } from '../lib/placeLang'
 import { FILE_KINDS, fileIds } from '../lib/files'
 import { saveMaps, useMapState, useTripCities } from '../lib/offlineMaps'
 import { syncFiles, syncNow, useSyncState } from '../lib/sync'
@@ -16,6 +18,9 @@ export function OfflinePage({ onClose }: { onClose: () => void }) {
   const tiles = useTiles()
   const cities = useTripCities()
   const maps = useMapState()
+  const wanted = useWantedNames()
+  const names = useSavedNames()
+  const nameDone = wanted.filter((w) => isSaved(names[w.key], Date.now())).length
   const [busy, setBusy] = useState(false)
   const files = useLiveQuery(async () => {
     const ids = fileIds(await db.items.where('kind').anyOf(FILE_KINDS).toArray())
@@ -30,6 +35,7 @@ export function OfflinePage({ onClose }: { onClose: () => void }) {
     setBusy(true)
     await syncNow()
     await syncFiles()
+    await saveLocalNames(wanted)
     await saveMaps(cities, tiles)
     setBusy(false)
   }
@@ -47,6 +53,7 @@ export function OfflinePage({ onClose }: { onClose: () => void }) {
           : '아직 못 받았어요',
     },
     { title: '바우처·사진', ok: !!files && files.have === files.total, sub: !files ? '확인 중' : files.total ? `${files.have}/${files.total}개 저장됨` : '저장할 파일 없음' },
+    { title: '보여 주기 카드', ok: nameDone === wanted.length, sub: wanted.length ? `현지 말 이름 ${nameDone}/${wanted.length}곳 저장됨` : '따로 받을 것 없음' },
     {
       title: '앱 지도',
       ok: tiles.canPrefetch && mapDone === cities.length,
