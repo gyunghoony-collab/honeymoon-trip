@@ -43,11 +43,19 @@ export function ShowCard({ place, city, phone, label, onClose }: { place: Place 
     return () => void lock?.release().catch(() => {})
   }, [open])
 
+  useEffect(() => {
+    if (!open) return
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [open, onClose])
+
   if (!place) return null
   const lang = langFor(place.address, city, place.name)
   const lines = (place.address || '').split(/,\s*/).filter(Boolean)
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex flex-col overflow-y-auto bg-white text-[#111]">
+    <div className="fixed inset-0 z-[80] flex lg:items-center lg:justify-center lg:bg-black/50 lg:p-8" onClick={onClose}>
+      <div className="flex h-full w-full flex-col overflow-y-auto bg-white text-[#111] lg:h-auto lg:max-h-[88vh] lg:max-w-2xl lg:rounded-[28px] lg:shadow-2xl" onClick={(e) => e.stopPropagation()}>
       <div className="pt-safe flex items-center justify-between px-4 pt-3">
         <span className="text-[14px] text-[#666]">
           {lang.flag} {lang.name}
@@ -58,9 +66,10 @@ export function ShowCard({ place, city, phone, label, onClose }: { place: Place 
         </button>
       </div>
       <div className="flex-1 px-6 pt-6 pb-6">
+        <p className="mb-4 rounded-xl bg-[#f6f3ee] px-3 py-2 text-[13px] text-[#6c6359]">택시 기사님이나 현지 분께 이 화면을 보여 주세요. 가고 싶은 곳을 그 나라 말로 크게 보여 드려요.</p>
         <p className={big ? 'text-[34px] font-bold text-[#444]' : 'text-[26px] font-bold text-[#444]'}>{lang.ask}</p>
         {lang.flag !== '🌐' && <p className="mt-1 text-[16px] text-[#888]">Please take me to:</p>}
-        <p className={big ? 'mt-8 text-[56px] leading-[1.08] font-black break-words' : 'mt-7 text-[42px] leading-[1.1] font-black break-words'}>{place.name}</p>
+        <p className={big ? 'mt-8 text-[56px] leading-[1.08] font-black break-words lg:text-[48px]' : 'mt-7 text-[42px] leading-[1.1] font-black break-words lg:text-[36px]'}>{place.name}</p>
         {lines.length > 0 && (
           <p className={big ? 'mt-6 text-[32px] leading-snug font-semibold' : 'mt-5 text-[25px] leading-snug font-semibold'}>
             {lines.map((l, i) => (
@@ -82,6 +91,7 @@ export function ShowCard({ place, city, phone, label, onClose }: { place: Place 
         <button onClick={onClose} className="press h-14 flex-1 rounded-2xl bg-accent text-[16px] font-semibold text-accent-ink">
           닫기
         </button>
+      </div>
       </div>
     </div>,
     document.body,

@@ -1,7 +1,7 @@
 // 지도: 일차별 색깔 번호 핀과 이동 순서 선. 핀을 누르면 아래에 카드 → 구글맵 길찾기
 import { useEffect, useMemo, useState } from 'react'
 import L from 'leaflet'
-import { MapContainer, Marker, Polyline, TileLayer, CircleMarker, Tooltip, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Polyline, TileLayer, CircleMarker, Tooltip, useMap, useMapEvents } from 'react-leaflet'
 import { ChevronLeft, LocateFixed, MapPinOff, Navigation, Pencil, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useItems } from '../lib/db'
@@ -91,21 +91,7 @@ export function MapScreen() {
           {lines.map((l, i) => (
             <Polyline key={i} positions={l.pts} pathOptions={{ color: l.color, weight: 3, opacity: 0.7, dashArray: '6 6' }} />
           ))}
-          {groups.map((g) => (
-            <Marker
-              key={g.id}
-              position={[g.lat, g.lng]}
-              icon={groupIcon(g, selGroup?.id === g.id)}
-              eventHandlers={{ click: () => (setSelGroup(g), setSel(g.pins.length === 1 ? g.pins[0] : null)) }}
-              zIndexOffset={selGroup?.id === g.id ? 1000 : 0}
-            >
-              {g.pins.length > 1 && canHover() && (
-                <Tooltip direction="top" offset={[0, -16]}>
-                  <PinLines group={g} />
-                </Tooltip>
-              )}
-            </Marker>
-          ))}
+          <PinLayer groups={groups} selId={selGroup?.id} onPick={(g) => (setSelGroup(g), setSel(g.pins.length === 1 ? g.pins[0] : null))} />
           {me && <CircleMarker center={me} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2f7cf6', fillOpacity: 1 }} />}
           <FitBounds pins={pins} me={me} filter={filter} />
         </MapContainer>
@@ -266,6 +252,67 @@ export function PinLines({ group }: { group: PinGroup }) {
       ))}
     </div>
   )
+}
+
+type Cluster = { id: string; groups: PinGroup[]; lat: number; lng: number }
+
+/** 화면에서 서로 가까운(약 44픽셀) 핀 묶음들을 하나의 "N곳" 동그라미로 합칩니다. 멀리서 볼 땐 몇 곳이 모여 있는지 보이고, 누르면 그 부분으로 확대돼요. */
+function PinLayer({ groups, selId, onPick }: { groups: PinGroup[]; selId?: string; onPick: (g: PinGroup) => void }) {
+  const map = useMap()
+  const [zoom, setZoom] = useState(map.getZoom())
+  useMapEvents({ zoomend: () => setZoom(map.getZoom()) })
+  const items = useMemo(() => {
+    const out: Cluster[] = []
+    const pts = new Map<string, L.Point>()
+    for (const g of groups) pts.set(g.id, map.project([g.lat, g.lng], zoom))
+    for (const g of groups) {
+      const pt = pts.get(g.id)!
+      const c = zoom >= 18 ? undefined : out.find((x) => x.groups.some((m) => pts.get(m.id)!.distanceTo(pt) < 44))
+      if (c) c.groups.push(g)
+      else out.push({ id: g.id, groups: [g], lat: g.lat, lng: g.lng })
+    }
+    for (const c of out) c.id = c.groups.map((g) => g.id).join('|')
+    return out
+  }, [groups, zoom, map])
+  return (
+    <>
+      {items.map((c) => {
+        if (c.groups.length === 1) {
+          const g = c.groups[0]
+          return (
+            <Marker key={g.id} position={[g.lat, g.lng]} icon={groupIcon(g, selId === g.id)} eventHandlers={{ click: () => onPick(g) }} zIndexOffset={selId === g.id ? 1000 : 0}>
+              {g.pins.length > 1 && canHover() && (
+                <Tooltip direction="top" offset={[0, -16]}>
+                  <PinLines group={g} />
+                </Tooltip>
+              )}
+            </Marker>
+          )
+        }
+        const total = c.groups.reduce((n, g) => n + g.pins.length, 0)
+        return (
+          <Marker
+            key={'c' + c.id}
+            position={[c.groups.reduce((a, g) => a + g.lat, 0) / c.groups.length, c.groups.reduce((a, g) => a + g.lng, 0) / c.groups.length]}
+            icon={clusterIcon(total)}
+            eventHandlers={{ click: () => map.fitBounds(L.latLngBounds(c.groups.map((g) => [g.lat, g.lng] as [number, number])), { padding: [60, 60], maxZoom: 18 }) }}
+          >
+            {canHover() && <Tooltip direction="top" offset={[0, -18]}>일정 {total}곳이 모여 있어요 · 누르면 확대</Tooltip>}
+          </Marker>
+        )
+      })}
+    </>
+  )
+}
+
+function clusterIcon(n: number) {
+  const w = n >= 100 ? 52 : 44
+  return L.divIcon({
+    className: '',
+    html: `<div class="num-pin" style="background:#3d342c;width:${w}px;height:${w}px;font-size:16px;box-shadow:0 0 0 6px rgba(61,52,44,.22),0 2px 6px rgba(0,0,0,.3)">${n}</div>`,
+    iconSize: [w, w],
+    iconAnchor: [w / 2, w / 2],
+  })
 }
 
 function FitBounds({ pins, me, filter }: { pins: Pin[]; me: [number, number] | null; filter: string }) {
