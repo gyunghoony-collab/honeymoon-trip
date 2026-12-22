@@ -4,18 +4,20 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Navigation, X } from 'lucide-react'
 import { useBackHandler } from '../lib/back'
+import { api } from '../lib/api'
 import { directionsUrl } from '../lib/labels'
 import type { Place } from '../lib/types'
 
-type Lang = { flag: string; name: string; ask: string }
+type Lang = { code: string; flag: string; name: string; ask: string }
 const LANGS: Record<string, Lang> = {
-  it: { flag: '🇮🇹', name: '이탈리아어', ask: 'Per favore, mi porti a:' },
-  fr: { flag: '🇫🇷', name: '프랑스어', ask: "S'il vous plaît, emmenez-moi à :" },
-  es: { flag: '🇪🇸', name: '스페인어', ask: 'Por favor, lléveme a:' },
-  de: { flag: '🇩🇪', name: '독일어', ask: 'Bitte bringen Sie mich zu:' },
-  ja: { flag: '🇯🇵', name: '일본어', ask: 'ここまでお願いします：' },
-  en: { flag: '🌐', name: '영어', ask: 'Please take me to:' },
+  it: { code: 'it', flag: '🇮🇹', name: '이탈리아어', ask: 'Per favore, mi porti a:' },
+  fr: { code: 'fr', flag: '🇫🇷', name: '프랑스어', ask: "S'il vous plaît, emmenez-moi à :" },
+  es: { code: 'es', flag: '🇪🇸', name: '스페인어', ask: 'Por favor, lléveme a:' },
+  de: { code: 'de', flag: '🇩🇪', name: '독일어', ask: 'Bitte bringen Sie mich zu:' },
+  ja: { code: 'ja', flag: '🇯🇵', name: '일본어', ask: 'ここまでお願いします：' },
+  en: { code: 'en', flag: '🌐', name: '영어', ask: 'Please take me to:' },
 }
+const KO: Lang = { code: 'ko', flag: '🇰🇷', name: '한국어', ask: '여기로 가 주세요:' }
 const CITY_LANG: Array<[RegExp, string]> = [
   [/italia|italy|milan|milano|밀라노|firenze|florence|피렌체|venezia|venice|베니스|베네치아|roma|rome|로마|napoli|나폴리|como|코모|verona|베로나|pisa|피사/i, 'it'],
   [/france|paris|파리|nice|니스|lyon|리옹|marseille|마르세유/i, 'fr'],
@@ -23,10 +25,41 @@ const CITY_LANG: Array<[RegExp, string]> = [
   [/deutschland|germany|münchen|munich|뮌헨|berlin|베를린|frankfurt|프랑크푸르트|wien|vienna|비엔나|österreich|austria|zürich|zurich|취리히/i, 'de'],
   [/japan|日本|tokyo|東京|도쿄|osaka|大阪|오사카|kyoto|교토/i, 'ja'],
 ]
+/** 좌표로 나라 짐작 (대략적인 사각형: 한국·이탈리아·프랑스) */
+const inBox = (p: Place, [s, w, n, e]: [number, number, number, number]) => p.lat != null && p.lng != null && p.lat >= s && p.lat <= n && p.lng >= w && p.lng <= e
+/** 장소가 있는 나라의 말: 주소 글자 → 좌표 → 일정 도시 순으로 판단 (한국 안이면 한국어) */
+export function langForPlace(place: Place, city?: string): Lang {
+  if (/대한민국|south korea|korea/i.test(place.address ?? '') || inBox(place, [33, 124.5, 38.7, 131])) return KO
+  const byAddr = langFor(place.address)
+  if (byAddr !== LANGS.en) return byAddr
+  if (inBox(place, [35.4, 6.6, 47.1, 18.6])) return LANGS.it
+  if (inBox(place, [41.2, -5.2, 51.2, 9.6])) return LANGS.fr
+  return langFor(city, place.name)
+}
 export function langFor(...hints: Array<string | undefined>): Lang {
   const text = hints.filter(Boolean).join(' ')
   for (const [re, code] of CITY_LANG) if (re.test(text)) return LANGS[code]
   return LANGS.en
+}
+
+const HANGUL = /[\uac00-\ud7a3]/
+/** 이름·주소가 한국어로만 적혀 있고 외국 장소면, 그 나라 말 이름·주소를 서버에서 받아 옵니다 (실패하면 적어 둔 그대로 보여 줌) */
+function useLocalName(place: Place | null, lang: Lang) {
+  const [res, setRes] = useState<{ key: string; name: string; address: string } | null>(null)
+  const need = !!place && lang.code !== 'ko' && lang.code !== 'en' && place.lat != null && place.lng != null && HANGUL.test(`${place.name}${place.address ?? ''}`)
+  const key = need ? `${place!.lat},${place!.lng},${lang.code}` : ''
+  useEffect(() => {
+    if (!need) return
+    let live = true
+    api<{ name: string; address: string }>(`/api/localname?lat=${place!.lat}&lon=${place!.lng}&lang=${lang.code}`)
+      .then((r) => live && setRes({ key, ...r }))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  return { loading: need && res?.key !== key, name: res?.key === key ? res.name : '', address: res?.key === key ? res.address : '' }
 }
 
 export function ShowCard({ place, city, phone, label, onClose }: { place: Place | null; city?: string; phone?: string; label?: string; onClose: () => void }) {
@@ -50,9 +83,12 @@ export function ShowCard({ place, city, phone, label, onClose }: { place: Place 
     return () => window.removeEventListener('keydown', k)
   }, [open, onClose])
 
+  const lang = place ? langForPlace(place, city) : LANGS.en
+  const local = useLocalName(place, lang)
   if (!place) return null
-  const lang = langFor(place.address, city, place.name)
-  const lines = (place.address || '').split(/,\s*/).filter(Boolean)
+  const shownName = local.name || place.name
+  const shownAddr = local.address || place.address || ''
+  const lines = shownAddr.split(/,\s*/).filter(Boolean)
   return createPortal(
     <div className="fixed inset-0 z-[80] flex lg:items-center lg:justify-center lg:bg-black/50 lg:p-8" onClick={onClose}>
       <div className="flex h-full w-full flex-col overflow-y-auto bg-white text-[#111] lg:h-auto lg:max-h-[88vh] lg:max-w-2xl lg:rounded-[28px] lg:shadow-2xl" onClick={(e) => e.stopPropagation()}>
@@ -68,11 +104,15 @@ export function ShowCard({ place, city, phone, label, onClose }: { place: Place 
       <div className="flex-1 px-6 pt-6 pb-6">
         <p className="mb-4 rounded-xl bg-[#f6f3ee] px-3 py-2 text-[13px] text-[#6c6359]">택시 기사님이나 현지 분께 이 화면을 보여 주세요. 가고 싶은 곳을 그 나라 말로 크게 보여 드려요.</p>
         <p className={big ? 'text-[34px] font-bold text-[#444]' : 'text-[26px] font-bold text-[#444]'}>{lang.ask}</p>
-        <p className="mt-1 text-[15px] text-[#888]">
-          {lang.flag !== '🌐' && 'Please take me to: · '}
-          뜻: “여기로 데려다 주세요”
-        </p>
-        <p className={big ? 'mt-8 text-[56px] leading-[1.08] font-black break-words lg:text-[48px]' : 'mt-7 text-[42px] leading-[1.1] font-black break-words lg:text-[36px]'}>{place.name}</p>
+        {lang.code !== 'ko' && (
+          <p className="mt-1 text-[15px] text-[#888]">
+            {lang.code !== 'en' && 'Please take me to: · '}
+            뜻: “여기로 데려다 주세요”
+          </p>
+        )}
+        <p className={big ? 'mt-8 text-[56px] leading-[1.08] font-black break-words lg:text-[48px]' : 'mt-7 text-[42px] leading-[1.1] font-black break-words lg:text-[36px]'}>{shownName}</p>
+        {local.loading && <p className="mt-2 text-[14px] text-[#888]">현지 말 이름을 찾는 중이에요…</p>}
+        {!local.loading && shownName !== place.name && <p className="mt-2 text-[15px] text-[#888]">내 일정에 적은 이름: {place.name}</p>}
         {lines.length > 0 && (
           <p className={big ? 'mt-6 text-[32px] leading-snug font-semibold' : 'mt-5 text-[25px] leading-snug font-semibold'}>
             {lines.map((l, i) => (

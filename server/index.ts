@@ -277,6 +277,35 @@ app.get('/api/places', async (c) => {
   return c.json({ places })
 })
 
+// 한국어로 적힌 장소의 "현지 말" 이름·주소 (보여 주기 카드용). 위치(좌표)만 보내고, 결과는 서버에 기억해 둡니다.
+const localCache = new Map<string, { name: string; address: string }>()
+app.get('/api/localname', async (c) => {
+  const lat = Number(c.req.query('lat')), lon = Number(c.req.query('lon'))
+  const lang = (c.req.query('lang') || '').slice(0, 5)
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !/^[a-z]{2}$/.test(lang)) return c.json({ error: 'bad request' }, 400)
+  const key = `${lat.toFixed(5)},${lon.toFixed(5)},${lang}`
+  const hit = localCache.get(key)
+  if (hit) return c.json(hit)
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=jsonv2&zoom=18&accept-language=${lang}`, {
+      headers: { 'user-agent': 'honeymoon-trip-app' },
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!r.ok) return c.json({ name: '', address: '' })
+    const j = (await r.json()) as { name?: string; display_name?: string; address?: Record<string, string> }
+    const a = j.address ?? {}
+    const road = [a.road || a.pedestrian || a.square, a.house_number].filter(Boolean).join(' ')
+    const out = {
+      name: j.name || '',
+      address: [road, [a.postcode, a.city || a.town || a.village].filter(Boolean).join(' '), a.country].filter(Boolean).join(', ') || j.display_name || '',
+    }
+    localCache.set(key, out)
+    return c.json(out)
+  } catch {
+    return c.json({ name: '', address: '' })
+  }
+})
+
 // ── 환율 (6시간마다 갱신) ─────────────────────────────────
 const fxCache = new Map<string, { at: number; rates: Record<string, number> }>()
 // 지도 키 (Railway 변수 CARTO_KEY). 지도 그림 주소에 붙어 폰에서 보이는 공개용 값이라 로그인한 사람에게 알려 줌
