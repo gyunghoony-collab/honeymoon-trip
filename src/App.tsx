@@ -177,21 +177,42 @@ function Main({ info }: { info: MeInfo }) {
 
 /** 새 버전이 올라오면 알려 주고, 누르면 새로고침 */
 function UpdatePrompt() {
+  const regRef = useRef<ServiceWorkerRegistration | undefined>(undefined)
   const {
     needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, reg) {
-      // 앱을 켜 둔 채로 있어도 1시간마다 새 버전 확인
-      if (reg) setInterval(() => void reg.update(), 3600_000)
+      regRef.current = reg
+      if (!reg) return
+      // 켜 둔 채로 있어도 1시간마다, 앱으로 돌아올 때마다 새 버전 확인
+      setInterval(() => void reg.update(), 3600_000)
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void reg.update())
+      void reg.update()
     },
   })
+  // 새 버전이 받아지면 알아서 적용합니다. 글을 쓰는 중이거나 창이 열려 있으면 끝날 때까지 기다리고,
+  // 앱을 잠시 나가 있는 동안(화면이 가려질 때)에는 바로 바꿔서 다음에 열 때 새 화면이 보이게 합니다.
   useEffect(() => {
     if (!needRefresh) return
-    toast('앱 화면이 새로 바뀌었어요', {
-      duration: Infinity,
-      action: { label: '적용', onClick: () => void updateServiceWorker(true) },
-    })
+    const busy = () => {
+      const a = document.activeElement
+      const typing = a instanceof HTMLElement && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)
+      return typing || !!document.querySelector('[role="dialog"]')
+    }
+    const apply = () => void updateServiceWorker(true)
+    const hidden = () => document.visibilityState === 'hidden' && apply()
+    document.addEventListener('visibilitychange', hidden)
+    let t = 0
+    const tryNow = () => {
+      if (document.visibilityState === 'hidden' || !busy()) return apply()
+      t = window.setTimeout(tryNow, 4000)
+    }
+    t = window.setTimeout(tryNow, 1500)
+    return () => {
+      document.removeEventListener('visibilitychange', hidden)
+      clearTimeout(t)
+    }
   }, [needRefresh, updateServiceWorker])
   return null
 }
