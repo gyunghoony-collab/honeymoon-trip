@@ -23,7 +23,7 @@ let lastFilter: string | undefined
 
 export function MapScreen() {
   const tiles = useTiles()
-  const { tripId, days, today, phase, dayNo } = useTrip()
+  const { tripId, days, today, phase, dayNo, cityOf } = useTrip()
   const plans = useItems('plan', tripId)
   const [filter, setFilter] = useState<string>(() => lastFilter ?? (phase === 'during' ? today : 'all'))
   useEffect(() => {
@@ -91,7 +91,7 @@ export function MapScreen() {
           {lines.map((l, i) => (
             <Polyline key={i} positions={l.pts} pathOptions={{ color: l.color, weight: 3, opacity: 0.7, dashArray: '6 6' }} />
           ))}
-          <PinLayer groups={groups} selId={selGroup?.id} onPick={(g) => (setSelGroup(g), setSel(g.pins.length === 1 ? g.pins[0] : null))} />
+          <PinLayer cityOf={cityOf} groups={groups} selId={selGroup?.id} onPick={(g) => (setSelGroup(g), setSel(g.pins.length === 1 ? g.pins[0] : null))} />
           {me && <CircleMarker center={me} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2f7cf6', fillOpacity: 1 }} />}
           <FitBounds pins={pins} me={me} filter={filter} />
         </MapContainer>
@@ -257,7 +257,7 @@ export function PinLines({ group }: { group: PinGroup }) {
 type Cluster = { id: string; groups: PinGroup[]; lat: number; lng: number }
 
 /** 화면에서 서로 가까운(약 44픽셀) 핀 묶음들을 하나의 "N곳" 동그라미로 합칩니다. 멀리서 볼 땐 몇 곳이 모여 있는지 보이고, 누르면 그 부분으로 확대돼요. */
-function PinLayer({ groups, selId, onPick }: { groups: PinGroup[]; selId?: string; onPick: (g: PinGroup) => void }) {
+function PinLayer({ groups, selId, onPick, cityOf }: { groups: PinGroup[]; selId?: string; onPick: (g: PinGroup) => void; cityOf: (d: string) => string }) {
   const map = useMap()
   const [zoom, setZoom] = useState(map.getZoom())
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) })
@@ -294,7 +294,7 @@ function PinLayer({ groups, selId, onPick }: { groups: PinGroup[]; selId?: strin
           <Marker
             key={'c' + c.id}
             position={[c.groups.reduce((a, g) => a + g.lat, 0) / c.groups.length, c.groups.reduce((a, g) => a + g.lng, 0) / c.groups.length]}
-            icon={clusterIcon(total)}
+            icon={clusterIcon(total, cityCaption(c, cityOf))}
             eventHandlers={{ click: () => map.fitBounds(L.latLngBounds(c.groups.map((g) => [g.lat, g.lng] as [number, number])), { padding: [60, 60], maxZoom: 18 }) }}
           >
             {canHover() && <Tooltip direction="top" offset={[0, -18]}>일정 {total}곳이 모여 있어요 · 누르면 확대</Tooltip>}
@@ -305,11 +305,21 @@ function PinLayer({ groups, selId, onPick }: { groups: PinGroup[]; selId?: strin
   )
 }
 
-function clusterIcon(n: number) {
+/** 묶음 아래에 붙일 글자: "밀라노 · 6곳" (도시가 여럿이면 가장 많은 도시 + 외) */
+function cityCaption(c: Cluster, cityOf: (d: string) => string) {
+  const count = new Map<string, number>()
+  for (const g of c.groups) for (const p of g.pins) count.set(cityOf(p.item.data.date) || '날짜 미정', (count.get(cityOf(p.item.data.date) || '날짜 미정') ?? 0) + 1)
+  const list = [...count.entries()].sort((a, b) => b[1] - a[1])
+  const total = list.reduce((n, [, v]) => n + v, 0)
+  const names = list.length > 2 ? `${list[0][0]} 외 ${list.length - 1}곳` : list.map(([k, v]) => (list.length > 1 ? `${k} ${v}` : k)).join(' · ')
+  return `${names} · ${total}곳`
+}
+
+function clusterIcon(n: number, caption: string) {
   const w = n >= 100 ? 52 : 44
   return L.divIcon({
     className: '',
-    html: `<div class="num-pin" style="background:#3d342c;width:${w}px;height:${w}px;font-size:16px;box-shadow:0 0 0 6px rgba(61,52,44,.22),0 2px 6px rgba(0,0,0,.3)">${n}</div>`,
+    html: `<div style="position:relative;width:${w}px;height:${w}px"><div class="num-pin" style="background:#3d342c;width:${w}px;height:${w}px;font-size:16px;box-shadow:0 0 0 6px rgba(61,52,44,.22),0 2px 6px rgba(0,0,0,.3)">${n}</div><div style="position:absolute;left:50%;top:${w + 8}px;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#3d342c;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;box-shadow:0 1px 4px rgba(0,0,0,.25)">${caption.replace(/[<>&]/g, '')}</div></div>`,
     iconSize: [w, w],
     iconAnchor: [w / 2, w / 2],
   })
