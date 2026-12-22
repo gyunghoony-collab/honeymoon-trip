@@ -68,7 +68,10 @@ export function ShowCard({ place, city, phone, label, onClose }: { place: Place 
       <div className="flex-1 px-6 pt-6 pb-6">
         <p className="mb-4 rounded-xl bg-[#f6f3ee] px-3 py-2 text-[13px] text-[#6c6359]">택시 기사님이나 현지 분께 이 화면을 보여 주세요. 가고 싶은 곳을 그 나라 말로 크게 보여 드려요.</p>
         <p className={big ? 'text-[34px] font-bold text-[#444]' : 'text-[26px] font-bold text-[#444]'}>{lang.ask}</p>
-        {lang.flag !== '🌐' && <p className="mt-1 text-[16px] text-[#888]">Please take me to:</p>}
+        <p className="mt-1 text-[15px] text-[#888]">
+          {lang.flag !== '🌐' && 'Please take me to: · '}
+          뜻: “여기로 데려다 주세요”
+        </p>
         <p className={big ? 'mt-8 text-[56px] leading-[1.08] font-black break-words lg:text-[48px]' : 'mt-7 text-[42px] leading-[1.1] font-black break-words lg:text-[36px]'}>{place.name}</p>
         {lines.length > 0 && (
           <p className={big ? 'mt-6 text-[32px] leading-snug font-semibold' : 'mt-5 text-[25px] leading-snug font-semibold'}>
