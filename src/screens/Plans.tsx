@@ -51,6 +51,8 @@ async function reorder(list: Item<'plan'>[], from: number, to: number) {
 }
 
 const SKIP_SHORT: Record<string, string> = { sick: '몸이 안 좋아서', traffic: '길이 막혀서', closed: '휴무·마감', time: '시간이 부족해서', weather: '날씨 때문에', other: '사정이 생겨서' }
+/** 체크아웃·출발처럼 "여기를 떠나는" 일정에는 '여기로 가 주세요' 카드가 맞지 않아 보여 주기 버튼을 숨깁니다 */
+const LEAVING = /체크\s?아웃|check\s?-?out|출발|떠나|퇴실/i
 const WISH = 'wish'
 let lastSel: string | undefined
 
@@ -263,7 +265,7 @@ export function PlansScreen({ focus }: { focus?: string }) {
                     hot={hover === p.id}
                     onClick={() => setEdit({ id: p.id, data: p.data })}
                     onHover={wide ? (on) => setHover(on ? p.id : null) : undefined}
-                    onShow={() => setShowPlace(p.data.place ?? null)}
+                    onShow={LEAVING.test(p.data.title) ? undefined : () => setShowPlace(p.data.place ?? null)}
                   />
                 ))}
               </ol>
