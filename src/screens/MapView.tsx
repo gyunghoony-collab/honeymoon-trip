@@ -254,14 +254,14 @@ export function PinLines({ group }: { group: PinGroup }) {
   )
 }
 
-type Cluster = { id: string; groups: PinGroup[]; lat: number; lng: number }
+export type Cluster = { id: string; groups: PinGroup[]; lat: number; lng: number }
 
-/** 화면에서 서로 가까운(약 44픽셀) 핀 묶음들을 하나의 "N곳" 동그라미로 합칩니다. 멀리서 볼 땐 몇 곳이 모여 있는지 보이고, 누르면 그 부분으로 확대돼요. */
-function PinLayer({ groups, selId, onPick, cityOf }: { groups: PinGroup[]; selId?: string; onPick: (g: PinGroup) => void; cityOf: (d: string) => string }) {
+/** 화면에서 서로 가까운(약 44픽셀) 핀 묶음들을 하나로 합칩니다 (지도 컴포넌트 안에서만 사용) */
+export function useClusters(groups: PinGroup[]): Cluster[] {
   const map = useMap()
   const [zoom, setZoom] = useState(map.getZoom())
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) })
-  const items = useMemo(() => {
+  return useMemo(() => {
     const out: Cluster[] = []
     const pts = new Map<string, L.Point>()
     for (const g of groups) pts.set(g.id, map.project([g.lat, g.lng], zoom))
@@ -274,30 +274,37 @@ function PinLayer({ groups, selId, onPick, cityOf }: { groups: PinGroup[]; selId
     for (const c of out) c.id = c.groups.map((g) => g.id).join('|')
     return out
   }, [groups, zoom, map])
+}
+
+/** 여러 곳이 모인 묶음: "N" 동그라미 + 도시별 개수 이름표. 누르면 그 부분으로 확대 */
+export function ClusterMarker({ c, cityOf }: { c: Cluster; cityOf: (d: string) => string }) {
+  const map = useMap()
+  const total = c.groups.reduce((n, g) => n + g.pins.length, 0)
+  return (
+    <Marker
+      position={[c.groups.reduce((a, g) => a + g.lat, 0) / c.groups.length, c.groups.reduce((a, g) => a + g.lng, 0) / c.groups.length]}
+      icon={clusterIcon(total, cityCaption(c, cityOf))}
+      eventHandlers={{ click: () => map.fitBounds(L.latLngBounds(c.groups.map((g) => [g.lat, g.lng] as [number, number])), { padding: [60, 60], maxZoom: 18 }) }}
+    >
+      {canHover() && <Tooltip direction="top" offset={[0, -18]}>일정 {total}곳이 모여 있어요 · 누르면 확대</Tooltip>}
+    </Marker>
+  )
+}
+
+function PinLayer({ groups, selId, onPick, cityOf }: { groups: PinGroup[]; selId?: string; onPick: (g: PinGroup) => void; cityOf: (d: string) => string }) {
+  const items = useClusters(groups)
   return (
     <>
       {items.map((c) => {
-        if (c.groups.length === 1) {
-          const g = c.groups[0]
-          return (
-            <Marker key={g.id} position={[g.lat, g.lng]} icon={groupIcon(g, selId === g.id)} eventHandlers={{ click: () => onPick(g) }} zIndexOffset={selId === g.id ? 1000 : 0}>
-              {g.pins.length > 1 && canHover() && (
-                <Tooltip direction="top" offset={[0, -16]}>
-                  <PinLines group={g} />
-                </Tooltip>
-              )}
-            </Marker>
-          )
-        }
-        const total = c.groups.reduce((n, g) => n + g.pins.length, 0)
+        if (c.groups.length > 1) return <ClusterMarker key={'c' + c.id} c={c} cityOf={cityOf} />
+        const g = c.groups[0]
         return (
-          <Marker
-            key={'c' + c.id}
-            position={[c.groups.reduce((a, g) => a + g.lat, 0) / c.groups.length, c.groups.reduce((a, g) => a + g.lng, 0) / c.groups.length]}
-            icon={clusterIcon(total, cityCaption(c, cityOf))}
-            eventHandlers={{ click: () => map.fitBounds(L.latLngBounds(c.groups.map((g) => [g.lat, g.lng] as [number, number])), { padding: [60, 60], maxZoom: 18 }) }}
-          >
-            {canHover() && <Tooltip direction="top" offset={[0, -18]}>일정 {total}곳이 모여 있어요 · 누르면 확대</Tooltip>}
+          <Marker key={g.id} position={[g.lat, g.lng]} icon={groupIcon(g, selId === g.id)} eventHandlers={{ click: () => onPick(g) }} zIndexOffset={selId === g.id ? 1000 : 0}>
+            {g.pins.length > 1 && canHover() && (
+              <Tooltip direction="top" offset={[0, -16]}>
+                <PinLines group={g} />
+              </Tooltip>
+            )}
           </Marker>
         )
       })}
@@ -308,9 +315,15 @@ function PinLayer({ groups, selId, onPick, cityOf }: { groups: PinGroup[]; selId
 /** 묶음 아래에 붙일 글자: "밀라노 · 6곳" (도시가 여럿이면 가장 많은 도시 + 외) */
 function cityCaption(c: Cluster, cityOf: (d: string) => string) {
   const count = new Map<string, number>()
-  for (const g of c.groups) for (const p of g.pins) count.set(cityOf(p.item.data.date) || '날짜 미정', (count.get(cityOf(p.item.data.date) || '날짜 미정') ?? 0) + 1)
-  const list = [...count.entries()].sort((a, b) => b[1] - a[1])
-  const total = list.reduce((n, [, v]) => n + v, 0)
+  let total = 0
+  for (const g of c.groups)
+    for (const p of g.pins) {
+      const k = cityOf(p.item.data.date)
+      total++
+      if (k) count.set(k, (count.get(k) ?? 0) + 1)
+    }
+  const list = [...count.entries()].sort((x, y) => y[1] - x[1])
+  if (!list.length) return `${total}곳`
   const names = list.length > 2 ? `${list[0][0]} 외 ${list.length - 1}곳` : list.map(([k, v]) => (list.length > 1 ? `${k} ${v}` : k)).join(' · ')
   return `${names} · ${total}곳`
 }

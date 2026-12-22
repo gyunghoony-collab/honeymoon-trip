@@ -5,8 +5,8 @@ import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, ZoomControl,
 import { MapPinOff } from 'lucide-react'
 import type { Item } from '../lib/types'
 import { useTiles } from '../lib/tiles'
-import { groupIcon, pinMeta, PinLines, type Pin } from '../screens/MapView'
-import { groupPins, numberPins } from '../lib/pins'
+import { groupIcon, pinMeta, PinLines, useClusters, ClusterMarker, type Pin } from '../screens/MapView'
+import { groupPins, numberPins, type PinGroup } from '../lib/pins'
 
 export function DayMap({ list, color, hoverId, onPick, onHover, label }: { list: Item<'plan'>[]; color: string; hoverId?: string | null; onPick: (p: Item<'plan'>) => void; onHover?: (id: string | null) => void; label: string }) {
   const tiles = useTiles()
@@ -28,7 +28,48 @@ export function DayMap({ list, color, hoverId, onPick, onHover, label }: { list:
       <MapContainer center={[45.46, 9.19]} zoom={5} zoomControl={false} className="h-full w-full" attributionControl>
         <TileLayer key={tiles.url} url={tiles.url} subdomains={tiles.subdomains} crossOrigin="anonymous" maxZoom={tiles.maxZoom} attribution={tiles.attribution} />
         {pins.length > 1 && <Polyline positions={pins.map((p) => [p.lat, p.lng] as [number, number])} pathOptions={{ color, weight: 3, opacity: 0.7, dashArray: '6 6' }} />}
-        {groups.map((g) => {
+        <DayPins groups={groups} hoverId={hoverId} onPick={onPick} onHover={onHover} />
+        <ZoomControl position="bottomright" />
+        <Fit pins={pins} />
+      </MapContainer>
+      <div className="pointer-events-none absolute top-3 left-3 z-[500] rounded-xl bg-card/95 px-3 py-1.5 text-[13px] font-bold shadow-card">
+        {label} · 장소 {pins.length}곳
+      </div>
+      {pins.length === 0 && (
+        <div className="pointer-events-none absolute inset-0 z-[500] grid place-items-center">
+          <p className="flex items-center gap-1.5 rounded-full bg-card px-4 py-2 text-[14px] font-semibold text-sub shadow-card">
+            <MapPinOff className="size-4" /> 지도에 표시할 장소가 없어요
+          </p>
+        </div>
+      )}
+      {pins.length > 0 && noPlace > 0 && (
+        <p className="pointer-events-none absolute bottom-3 left-3 z-[500] rounded-xl bg-card/95 px-3 py-1.5 text-[12px] text-sub shadow-card">위치 없는 일정 {noPlace}개는 지도에 안 보여요</p>
+      )}
+    </div>
+  )
+}
+
+function Fit({ pins }: { pins: Pin[] }) {
+  const map = useMap()
+  const key = pins.map((p) => p.item.id).join(',')
+  useEffect(() => {
+    map.invalidateSize()
+    if (!pins.length) return
+    if (pins.length === 1) map.setView([pins[0].lat, pins[0].lng], 15)
+    else map.fitBounds(L.latLngBounds(pins.map((p) => [p.lat, p.lng])), { padding: [48, 48], maxZoom: 16 })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  return null
+}
+
+function DayPins({ groups, hoverId, onPick, onHover }: { groups: PinGroup[]; hoverId?: string | null; onPick: (p: Item<'plan'>) => void; onHover?: (id: string | null) => void }) {
+  const noCity = () => '' // 하루 지도에서는 날짜 도시가 같아 도시 이름은 생략 (한국·이탈리아가 한 날에 섞여도 틀리지 않게)
+  const items = useClusters(groups)
+  return (
+    <>
+      {items.map((c) => {
+        if (c.groups.length > 1) return <ClusterMarker key={'c' + c.id} c={c} cityOf={noCity} />
+        const g = c.groups[0]
           const on = g.pins.some((p) => p.item.id === hoverId)
           const multi = g.pins.length > 1
           return (
@@ -74,36 +115,7 @@ export function DayMap({ list, color, hoverId, onPick, onHover, label }: { list:
               )}
             </Marker>
           )
-        })}
-        <ZoomControl position="bottomright" />
-        <Fit pins={pins} />
-      </MapContainer>
-      <div className="pointer-events-none absolute top-3 left-3 z-[500] rounded-xl bg-card/95 px-3 py-1.5 text-[13px] font-bold shadow-card">
-        {label} · 장소 {pins.length}곳
-      </div>
-      {pins.length === 0 && (
-        <div className="pointer-events-none absolute inset-0 z-[500] grid place-items-center">
-          <p className="flex items-center gap-1.5 rounded-full bg-card px-4 py-2 text-[14px] font-semibold text-sub shadow-card">
-            <MapPinOff className="size-4" /> 지도에 표시할 장소가 없어요
-          </p>
-        </div>
-      )}
-      {pins.length > 0 && noPlace > 0 && (
-        <p className="pointer-events-none absolute bottom-3 left-3 z-[500] rounded-xl bg-card/95 px-3 py-1.5 text-[12px] text-sub shadow-card">위치 없는 일정 {noPlace}개는 지도에 안 보여요</p>
-      )}
-    </div>
+      })}
+    </>
   )
-}
-
-function Fit({ pins }: { pins: Pin[] }) {
-  const map = useMap()
-  const key = pins.map((p) => p.item.id).join(',')
-  useEffect(() => {
-    map.invalidateSize()
-    if (!pins.length) return
-    if (pins.length === 1) map.setView([pins[0].lat, pins[0].lng], 15)
-    else map.fitBounds(L.latLngBounds(pins.map((p) => [p.lat, p.lng])), { padding: [48, 48], maxZoom: 16 })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
-  return null
 }
