@@ -13,6 +13,7 @@ import { Sidebar } from './components/Sidebar'
 import { setMorePage, type MorePage } from './lib/morePage'
 import { reportTimezone } from './lib/notify'
 import { TripProvider } from './lib/trip'
+import { AutoOfflineMaps } from './lib/offlineMaps'
 import type { Member, Place, Plan } from './lib/types'
 import { AuthGate, Login, Splash } from './components/Auth'
 import { Sheet, cx } from './components/ui'
@@ -166,6 +167,7 @@ function Main({ info }: { info: MeInfo }) {
         </nav>
         </div>
       </div>
+      <AutoOfflineMaps />
       <PlanSheet edit={shareEdit} onClose={() => setShareEdit(null)} />
       <Sheet open={sync.needLogin} onClose={() => {}} title="다시 로그인해 주세요">
         <p className="mb-4 text-[15px] text-sub">비밀번호가 바뀌었거나 로그인이 풀렸어요. 휴대폰에 저장된 내용은 그대로 있어요.</p>

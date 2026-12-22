@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
-  Bell, BookHeart, ClipboardPaste, ChevronRight, HeartHandshake, LayoutGrid, Siren, Copy, Download, Map as MapIcon, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet, WifiOff,
+  Bell, BookHeart, ClipboardPaste, ChevronRight, HeartHandshake, LayoutGrid, Siren, Copy, Download, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet, WifiOff,
 } from 'lucide-react'
 import type { MeInfo } from '../App'
 import { api } from '../lib/api'
@@ -20,8 +20,7 @@ import { TripSheet } from './TripSettings'
 import { TripPicker } from './TripPicker'
 import { BackupsPage } from './Backups'
 import { manualCheck, readUpdate, useAppUpdate } from '../lib/appUpdate'
-import { OfflineMapsPage } from './OfflineMaps'
-import { OfflineCheckPage } from './OfflineCheck'
+import { OfflinePage } from './Offline'
 import { takeParam } from '../lib/deeplink'
 import { compareVersions } from '../lib/version'
 import { NotifyPage } from './Notify'
@@ -73,7 +72,6 @@ export function MoreScreen({ info }: { info: MeInfo }) {
           <Row icon={HeartHandshake} title="가족에게 보여 주기" sub="링크만 누르면 우리 일정·현재 상황을 볼 수 있어요" onClick={() => setPage('family')} />
           <Row icon={Bell} title="알림" sub="여행 시작·출발 전·일정 전에 휴대폰으로 알려 줘요" onClick={() => setPage('notify')} />
           <Row icon={Settings} title="여행 설정"sub={`${trip.data.name} · ${shortDate(trip.data.start)}~${shortDate(trip.data.end)}`} onClick={() => setSheet('trip')} />
-          <Row icon={MapIcon} title="도시별 지도 미리 받기" sub="인터넷 없이도 지도가 보이게" onClick={() => setPage('maps')} />
           <Row icon={Plane} title="여행 바꾸기·새로 만들기" sub={`여행 ${trips?.length ?? 0}개`} onClick={() => setSheet('trips')} />
         </List>
 
@@ -93,7 +91,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
             }
             onClick={() => syncNow().then(() => toast.success('최신 상태예요'))}
           />
-          <Row icon={WifiOff} title="오프라인 준비 확인" sub="인터넷 없이도 볼 수 있게 이 휴대폰에 다 받았는지" onClick={() => setPage('offline')} />
+          <Row icon={WifiOff} title="오프라인 저장" sub="인터넷 없이 쓸 수 있게 이 휴대폰에 저장" onClick={() => setPage('offline')} />
           <Row icon={ClipboardPaste} title="일정 한 번에 바꾸기" sub="받은 수정안을 붙여 넣으면 바뀌는 곳을 먼저 보여 줘요" onClick={() => setPage('patch')} />
           <Row icon={ShieldCheck} title="자동 백업 · 되돌리기" sub="매일 새벽 4시 · 7일치 보관" onClick={() => setPage('backup')} />
           <a href="/api/export" download className="block">
@@ -126,8 +124,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
       {page === 'outfit' && <OutfitsPage onClose={() => setPage(null)} />}
       {page === 'note' && <NotesPage onClose={() => setPage(null)} />}
       {page === 'backup' && <BackupsPage onClose={() => setPage(null)} />}
-      {page === 'offline' && <OfflineCheckPage onClose={() => setPage(null)} />}
-      {page === 'maps' && <OfflineMapsPage onClose={() => setPage(null)} />}
+      {page === 'offline' && <OfflinePage onClose={() => setPage(null)} />}
       {page === 'notify' && <NotifyPage onClose={() => setPage(null)} />}
       {page === 'emergency' && <EmergencyPage onClose={() => setPage(null)} />}
       {page === 'family' && <FamilyPage onClose={() => setPage(null)} />}
