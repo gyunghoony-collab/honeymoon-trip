@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
-  Bell, BookHeart, ClipboardPaste, ChevronRight, HeartHandshake, LayoutGrid, Siren, Copy, Download, Map as MapIcon, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet,
+  Bell, BookHeart, ClipboardPaste, ChevronRight, HeartHandshake, LayoutGrid, Siren, Copy, Download, Map as MapIcon, ShieldCheck, KeyRound, LogOut, Luggage, type LucideIcon, Plane, RefreshCw, Settings, Shirt, Smartphone, StickyNote, Users, Wallet, WifiOff,
 } from 'lucide-react'
 import type { MeInfo } from '../App'
 import { api } from '../lib/api'
@@ -21,6 +21,7 @@ import { TripPicker } from './TripPicker'
 import { BackupsPage } from './Backups'
 import { manualCheck, readUpdate, useAppUpdate } from '../lib/appUpdate'
 import { OfflineMapsPage } from './OfflineMaps'
+import { OfflineCheckPage } from './OfflineCheck'
 import { takeParam } from '../lib/deeplink'
 import { compareVersions } from '../lib/version'
 import { NotifyPage } from './Notify'
@@ -45,7 +46,9 @@ export function MoreScreen({ info }: { info: MeInfo }) {
   const trips = useTrips()
 
   const logout = async () => {
-    const pending = await db.outbox.count()
+    // 로그아웃하면 휴대폰에 저장한 내용이 지워지고, 인터넷 없이는 다시 들어올 수 없음
+    if (!navigator.onLine) return void toast.error('지금은 인터넷이 없어요. 연결된 곳에서 로그아웃해 주세요.')
+    const pending = (await db.outbox.count()) + (await db.blobs.where('uploaded').notEqual(1).count())
     if (pending && !confirm(`아직 서버에 안 올라간 변경이 ${pending}개 있어요. 로그아웃하면 사라져요. 계속할까요?`)) return
     if (!pending && !confirm('로그아웃할까요? 다시 들어오려면 여행 비밀번호가 필요해요.')) return
     await api('/api/logout', { body: {} }).catch(() => {})
@@ -85,11 +88,12 @@ export function MoreScreen({ info }: { info: MeInfo }) {
                 : sync.error
                   ? `오류: ${sync.error}`
                   : sync.lastSync
-                    ? `마지막 동기화 ${new Date(sync.lastSync).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}${sync.pending ? ` · 대기 ${sync.pending}개` : ''}`
+                    ? `마지막 동기화 ${new Date(sync.lastSync).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}${sync.pending ? ` · 대기 ${sync.pending}개` : ''}${sync.rejected ? ` · 못 올린 파일 ${sync.rejected}개` : ''}`
                     : '아직 안 맞춤'
             }
             onClick={() => syncNow().then(() => toast.success('최신 상태예요'))}
           />
+          <Row icon={WifiOff} title="오프라인 준비 확인" sub="인터넷 없이도 볼 수 있게 이 휴대폰에 다 받았는지" onClick={() => setPage('offline')} />
           <Row icon={ClipboardPaste} title="일정 한 번에 바꾸기" sub="받은 수정안을 붙여 넣으면 바뀌는 곳을 먼저 보여 줘요" onClick={() => setPage('patch')} />
           <Row icon={ShieldCheck} title="자동 백업 · 되돌리기" sub="매일 새벽 4시 · 7일치 보관" onClick={() => setPage('backup')} />
           <a href="/api/export" download className="block">
@@ -122,6 +126,7 @@ export function MoreScreen({ info }: { info: MeInfo }) {
       {page === 'outfit' && <OutfitsPage onClose={() => setPage(null)} />}
       {page === 'note' && <NotesPage onClose={() => setPage(null)} />}
       {page === 'backup' && <BackupsPage onClose={() => setPage(null)} />}
+      {page === 'offline' && <OfflineCheckPage onClose={() => setPage(null)} />}
       {page === 'maps' && <OfflineMapsPage onClose={() => setPage(null)} />}
       {page === 'notify' && <NotifyPage onClose={() => setPage(null)} />}
       {page === 'emergency' && <EmergencyPage onClose={() => setPage(null)} />}

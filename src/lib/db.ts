@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Item, Kind, KindMap, Member } from './types'
 
 type Outbox = { id: string; fields: string[] | 'all'; deleted?: boolean; restore?: boolean; ts: number }
-type BlobRow = { id: string; blob: Blob; mime: string; uploaded: 0 | 1 }
+// uploaded: 0 아직 안 올림, 1 올림, 2 서버가 받지 않는 파일(이 휴대폰에만 있음)
+type BlobRow = { id: string; blob: Blob; mime: string; uploaded: 0 | 1 | 2 }
 type MetaRow = { key: string; value: unknown }
 
 export const db = new Dexie('honeymoon') as Dexie & {

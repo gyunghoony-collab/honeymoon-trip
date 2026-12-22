@@ -186,9 +186,10 @@ function UpdatePrompt() {
       regRef.current = reg
       if (!reg) return
       // 켜 둔 채로 있어도 1시간마다, 앱으로 돌아올 때마다 새 버전 확인
-      setInterval(() => void reg.update(), 3600_000)
-      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void reg.update())
-      void reg.update()
+      const check = () => void reg.update().catch(() => {}) // 인터넷이 없으면 다음에 다시
+      setInterval(check, 3600_000)
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check())
+      check()
     },
   })
   // 새 버전이 받아지면 알아서 적용합니다. 글을 쓰는 중이거나 창이 열려 있으면 끝날 때까지 기다리고,

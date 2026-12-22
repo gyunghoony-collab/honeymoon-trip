@@ -2,10 +2,11 @@
 import { useSyncExternalStore } from 'react'
 import { api, ApiError } from './api'
 import { db, getMeta, setMeta, setLocalChangeHandler } from './db'
+import { FILE_KINDS, fileIds, isRejected } from './files'
 import type { Item } from './types'
 
-type State = { online: boolean; syncing: boolean; pending: number; lastSync?: number; error?: string; needLogin: boolean }
-let state: State = { online: navigator.onLine, syncing: false, pending: 0, needLogin: false }
+type State = { online: boolean; syncing: boolean; pending: number; rejected: number; lastSync?: number; error?: string; needLogin: boolean }
+let state: State = { online: navigator.onLine, syncing: false, pending: 0, rejected: 0, needLogin: false }
 const subs = new Set<() => void>()
 function set(patch: Partial<State>) {
   state = { ...state, ...patch }
@@ -19,8 +20,8 @@ export function useSyncState() {
 }
 
 async function countPending() {
-  const [o, b] = await Promise.all([db.outbox.count(), db.blobs.where('uploaded').equals(0).count()])
-  set({ pending: o + b })
+  const [o, b, r] = await Promise.all([db.outbox.count(), db.blobs.where('uploaded').equals(0).count(), db.blobs.where('uploaded').equals(2).count()])
+  set({ pending: o + b, rejected: r })
 }
 
 let running = false
@@ -44,11 +45,12 @@ export async function syncNow() {
   running = true
   set({ syncing: true, online: true })
   try {
-    await uploadBlobs()
+    // 글(일정·예약)을 먼저 주고받고, 사진·파일은 뒤에서 따로 → 신호가 약해도 일정은 맞춰짐
     await push()
     await pull()
     set({ lastSync: Date.now(), error: undefined, needLogin: false })
-    void downloadBlobs()
+    await setMeta('lastSync', Date.now()) // 앱을 껐다 켜도 '언제 맞췄는지' 알 수 있게
+    void syncFiles()
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) set({ needLogin: true })
     else set({ error: e instanceof Error ? e.message : '동기화 실패' })
@@ -60,14 +62,6 @@ export async function syncNow() {
       again = false
       requestSync(50)
     }
-  }
-}
-
-async function uploadBlobs() {
-  const rows = await db.blobs.where('uploaded').equals(0).toArray()
-  for (const r of rows) {
-    await api(`/api/files/${r.id}`, { method: 'PUT', raw: r.blob })
-    await db.blobs.update(r.id, { uploaded: 1 })
   }
 }
 
@@ -118,31 +112,51 @@ async function pull() {
   }
 }
 
-let downloading = false
-async function downloadBlobs() {
-  if (downloading) return
-  downloading = true
-  try {
-    const items = await db.items.where('kind').anyOf('booking', 'outfit').toArray()
-    const ids = new Set<string>()
-    for (const it of items) {
-      if (it.deleted) continue
-      const d = it.data as { files?: string[]; photos?: string[] }
-      for (const f of [...(d.files ?? []), ...(d.photos ?? [])]) ids.add(f)
+let filesRun: Promise<void> | undefined
+/** 사진·파일 올리기 → 받기. 이미 하는 중이면 그 작업을 함께 기다림 */
+export function syncFiles(): Promise<void> {
+  filesRun ??= (async () => {
+    try {
+      await uploadBlobs()
+      await downloadBlobs()
+    } catch {
+      /* 다음 기회에 */
+    } finally {
+      filesRun = undefined
+      await countPending()
     }
-    const have = new Set(await db.blobs.toCollection().primaryKeys())
-    const missing = [...ids].filter((id) => !have.has(id))
-    for (const id of missing) {
-      if (!navigator.onLine) break
-      const res = await fetch(`/api/files/${id}`, { credentials: 'same-origin' })
+  })()
+  return filesRun
+}
+
+async function uploadBlobs() {
+  const rows = await db.blobs.where('uploaded').equals(0).toArray()
+  for (const r of rows) {
+    try {
+      await api(`/api/files/${r.id}`, { method: 'PUT', raw: r.blob })
+      await db.blobs.update(r.id, { uploaded: 1 })
+    } catch (e) {
+      // 파일 하나가 안 올라가도 나머지는 계속. 연결이 끊겼거나 로그인이 풀렸으면 멈춤
+      if (!(e instanceof ApiError) || e.status === 401) return
+      if (isRejected(e.status)) await db.blobs.update(r.id, { uploaded: 2 })
+    }
+  }
+}
+
+async function downloadBlobs() {
+  const items = await db.items.where('kind').anyOf(FILE_KINDS).toArray()
+  const have = new Set(await db.blobs.toCollection().primaryKeys())
+  for (const id of fileIds(items)) {
+    if (have.has(id)) continue
+    if (!navigator.onLine) break
+    try {
+      const res = await fetch(`/api/files/${id}`, { credentials: 'same-origin', signal: AbortSignal.timeout(60_000) })
       if (!res.ok) continue
       const blob = await res.blob()
       await db.blobs.put({ id, blob, mime: blob.type, uploaded: 1 })
+    } catch {
+      /* 이 파일은 다음 기회에 */
     }
-  } catch {
-    /* 다음 기회에 */
-  } finally {
-    downloading = false
   }
 }
 
