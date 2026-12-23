@@ -94,7 +94,7 @@ function Before({
   const t = trip.data
   const gaps = useGaps(plans, bookings)
   const dday = diffDays(today, t.start)
-  const missing = missingNights(bookings, t.start, t.end, plans)
+  const missing = missingNights(bookings, plans, t.start, t.end)
   const emptyDays = days.filter((d) => !(plans ?? []).some((p) => p.data.date === d))
   // 마지막 일정이 숙소(·공항·집)가 아닌 날: 동선이 숙소로 끝나야 하루가 닫힌다고 봄
   const openDays = useMemo(() => {

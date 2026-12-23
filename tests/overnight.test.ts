@@ -1,7 +1,7 @@
 // 밤을 새워 이동하는 구간(야간비행) 찾기
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { travels, nightsInTransit, moveDayBooked } from '../src/lib/overnight.ts'
+import { travels, nightsInTransit, nightsWithoutStay, moveDayBooked } from '../src/lib/overnight.ts'
 import type { Booking, Plan } from '../src/lib/types.ts'
 
 const P = (date: string, title: string, extra: Partial<Plan> = {}): Plan => ({ date, time: '', slot: '', title, category: 'etc', place: null, memo: '', ...extra })
@@ -47,4 +47,11 @@ test('예약 없이 일정만 있으면 교통편 예약이 있다고 하지 않
 
 test('여러 날 묵는 숙소 예약은 이동 수단으로 보지 않는다', () => {
   assert.deepEqual(travels([], [B('2027-01-24', '호텔', { type: 'hotel', endDate: '2027-01-28' })]), [])
+})
+
+test('숙소가 비어 있는 밤: 야간비행 밤은 빼고, 진짜 빈 밤은 알려 준다', () => {
+  const 호텔 = B('2027-01-30', '파리 호텔', { type: 'hotel', endDate: '2027-02-01' })
+  assert.deepEqual(nightsWithoutStay([출발, 도착], [예약, 호텔], '2027-01-30', '2027-02-02'), [])
+  assert.deepEqual(nightsWithoutStay([출발, 도착], [예약, 호텔], '2027-01-29', '2027-02-02'), ['2027-01-29'])
+  assert.deepEqual(nightsWithoutStay([], [], '', ''), [])
 })

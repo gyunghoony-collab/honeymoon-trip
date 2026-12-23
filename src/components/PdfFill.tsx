@@ -41,10 +41,11 @@ export function PdfFill({ files, value, range, onApply }: { files: string[]; val
     setBusy(true)
     try {
       const { pdfLines } = await import('../lib/pdfjs')
-      const all: Line[] = []
-      for (const id of pdfs) all.push(...(await pdfLines(await (await blobOf(id)).arrayBuffer())))
+      const files: Line[][] = []
+      for (const id of pdfs) files.push(await pdfLines(await (await blobOf(id)).arrayBuffer()))
+      const all = files.flat()
       setLines(all)
-      setSug(suggest(all.map((l) => l.text), range))
+      setSug(suggest(files.map((f) => f.map((l) => l.text)), range))
       if (!all.length) toast('이 PDF에는 읽을 수 있는 글자가 없어요 (사진으로 된 PDF). 직접 적어 주세요.')
     } catch {
       toast.error('PDF를 읽지 못했어요.')

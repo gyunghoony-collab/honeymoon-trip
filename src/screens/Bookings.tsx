@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { Copy, MapPin, Maximize2, Navigation, Pencil, Plus, Ticket, Trash2, TriangleAlert, Wallet } from 'lucide-react'
 import { patchItem, removeItem, restoreItem, saveItem, useItems } from '../lib/db'
 import { addDays, nightsBetween, prettyTime, shortDate } from '../lib/dates'
-import { nightsInTransit } from '../lib/overnight'
+import { nightsWithoutStay } from '../lib/overnight'
 import { BOOKING_TYPES, CURRENCIES, directionsUrl, mapsUrl, money } from '../lib/labels'
 import { useTrip } from '../lib/trip'
 import { takeParam } from '../lib/deeplink'
@@ -17,20 +17,10 @@ import { ShowCard } from '../components/ShowCard'
 import { PdfFill } from '../components/PdfFill'
 import { Btn, Card, CatDot, Chips, Empty, Fab, Field, SectionTitle, Sheet, FormActions, useLast } from '../components/ui'
 
-/** 숙소 예약이 없는 밤 */
-/** 숙소 예약이 없는 밤. 야간비행처럼 이동하며 보내는 밤은 뺍니다 */
-export function missingNights(bookings: Item<'booking'>[] | undefined, start: string, end: string, plans?: Item<'plan'>[]) {
-  if (!bookings || !start || !end) return []
-  const covered = new Set<string>()
-  for (const b of bookings) {
-    if (b.data.type !== 'hotel' || !b.data.date) continue
-    const n = Math.max(1, nightsBetween(b.data.date, b.data.endDate || b.data.date))
-    for (let i = 0; i < n; i++) covered.add(addDays(b.data.date, i))
-  }
-  for (const d of nightsInTransit(plans?.map((p) => p.data), bookings.map((b) => b.data))) covered.add(d)
-  const out: string[] = []
-  for (let d = start; d < end; d = addDays(d, 1)) if (!covered.has(d)) out.push(d)
-  return out
+/** 숙소 예약이 없는 밤. 야간비행처럼 이동하며 보내는 밤은 뺍니다. 아직 읽는 중이면 빈 목록 */
+export function missingNights(bookings: Item<'booking'>[] | undefined, plans: Item<'plan'>[] | undefined, start: string, end: string) {
+  if (!bookings || !plans) return []
+  return nightsWithoutStay(plans.map((p) => p.data), bookings.map((b) => b.data), start, end)
 }
 
 export function bookingWhen(b: Booking) {
@@ -53,6 +43,7 @@ export async function copyText(text: string, what = '예약번호') {
 export function BookingsScreen() {
   const { trip, tripId, today } = useTrip()
   const bookings = useItems('booking', tripId)
+  const plans = useItems('plan', tripId)
   const [detail, setDetail] = useState<Item<'booking'> | null>(null)
   // 위젯의 [바우처]로 열었을 때: 그 예약 상세 바로 열기
   const [want, setWant] = useState(() => takeParam('booking'))
@@ -71,7 +62,7 @@ export function BookingsScreen() {
   const isPast = (b: Booking) => (b.endDate || b.date) !== '' && (b.endDate || b.date) < today
   const upcoming = sorted.filter((b) => !isPast(b.data))
   const past = sorted.filter((b) => isPast(b.data))
-  const missing = missingNights(bookings, trip.data.start, trip.data.end)
+  const missing = missingNights(bookings, plans, trip.data.start, trip.data.end)
 
   return (
     <div className="pb-32">

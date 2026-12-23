@@ -122,3 +122,19 @@ test('야간비행으로 돌아오는 밤·도착일은 알림에서 경고하�
   assert.doesNotMatch(r.body, /숙소 없는 밤/, '2/1 밤은 비행기 안이에요')
   assert.doesNotMatch(r.body, /교통편 없는 이동일/, '2/2 도착은 전날 밤 KE902 예약으로 됐어요')
 })
+
+test('체크아웃 알림: 그날 밤 비행기로 떠나면 숙소가 없다고 경고하지 않는다', () => {
+  const b: TripBundle = {
+    id: 't3',
+    trip: { name: '유럽 신혼여행', start: '2027-01-30', end: '2027-02-02', cities: ['파리'], dayCities: {} },
+    plans: [{ date: '2027-02-02', time: '17:20', title: '인천공항 도착', category: 'flight' }],
+    bookings: [
+      { id: 'h', type: 'hotel', title: '파리 호텔', date: '2027-01-30', endDate: '2027-02-01' },
+      { id: 'f', type: 'flight', title: 'KE902', date: '2027-02-01', time: '21:00' },
+    ],
+    packs: [],
+  }
+  const at = (x: TripBundle) => dueReminders([x], 'a', DEFAULT_SETTINGS, { date: '2027-02-01', min: 9 * 60 }).find((r) => r.key.startsWith('checkout'))!
+  assert.doesNotMatch(at(b).body, /숙소 예약이 아직 없어요/)
+  assert.match(at({ ...b, plans: [], bookings: [b.bookings[0]] }).body, /숙소 예약이 아직 없어요/)
+})

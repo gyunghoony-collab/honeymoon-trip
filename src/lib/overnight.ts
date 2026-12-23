@@ -49,6 +49,21 @@ export function nightsInTransit(plans?: PlanLike[], bookings?: BookingLike[]): s
   return [...out].sort()
 }
 
+/** 숙소가 비어 있는 밤 (start 부터 end 전날 밤까지). 예약 탭·오늘 화면·알림·위젯이 모두 이 계산 하나를 씁니다.
+ *  일정(plans)을 빠뜨리면 야간비행을 못 알아보므로 꼭 넘기게 되어 있어요. */
+export function nightsWithoutStay(plans: PlanLike[], bookings: BookingLike[], start: string, end: string): string[] {
+  if (!start || !end) return []
+  const covered = new Set(nightsInTransit(plans, bookings))
+  for (const b of bookings) {
+    if (b.type !== 'hotel' || !b.date) continue
+    covered.add(b.date) // 체크아웃을 안 적었으면 하룻밤
+    for (let d = nextDay(b.date); b.endDate && d < b.endDate; d = nextDay(d)) covered.add(d)
+  }
+  const out: string[] = []
+  for (let d = start; d < end; d = nextDay(d)) if (!covered.has(d)) out.push(d)
+  return out
+}
+
 /** 그날 움직이는 교통편 "예약"이 있나요? (전날 밤에 떠나 그날 도착하는 예약도 포함) */
 export function moveDayBooked(plans: PlanLike[] | undefined, bookings: BookingLike[] | undefined, date: string): boolean {
   return travels(plans, bookings).some((t) => t.booked && t.date <= date && date <= t.endDate)
