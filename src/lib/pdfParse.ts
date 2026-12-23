@@ -130,15 +130,18 @@ export function parseCodeFiles(files: string[][]): string | null {
 
 export type Suggest = { code?: string; date?: string; time?: string }
 
-/** PDF들(파일마다 줄 목록)에서 제안 만들기. 날짜는 여행 기간 안(앞뒤 3일)인 것을 먼저 */
+/** 여행 날짜가 아니라 서류를 만든·결제한 날이 적힌 줄 */
+const ISSUED = /발행|발권|결제|승인|issued|issue date|date of issue|payment|paid on|printed/i
+
+/** PDF들(파일마다 줄 목록)에서 제안 만들기. 날짜는 여행 기간 안(앞뒤 3일)인 것만 (발행일을 잘못 넣지 않게) */
 export function suggest(files: string[][], range?: { start: string; end: string }): Suggest {
   const out: Suggest = {}
-  const lines = files.flat()
+  const lines = files.flat().filter((l) => !ISSUED.test(l))
   const code = parseCodeFiles(files)
   if (code) out.code = code
   const dated = lines.map((l) => ({ l, d: parseDate(l) })).filter((x) => x.d) as Array<{ l: string; d: string }>
   const inRange = range ? dated.filter((x) => x.d >= shift(range.start, -3) && x.d <= shift(range.end, 3)) : dated
-  const pick = inRange[0] ?? dated[0]
+  const pick = inRange[0]
   if (pick) {
     out.date = pick.d
     // 같은 줄(없으면 다음 줄)의 시간
@@ -146,7 +149,8 @@ export function suggest(files: string[][], range?: { start: string; end: string 
     const t = parseTime(pick.l.replace(/(20\d\d)[-./]\d{1,2}[-./]\d{1,2}/, '')) ?? (lines[i + 1] ? parseTime(lines[i + 1]) : null)
     if (t) out.time = t
   }
-  if (!out.time) {
+  // 날짜가 여행 기간 밖의 것뿐이면 그 옆의 시간도 여행 시간이 아닐 수 있어 제안하지 않음
+  if (!out.time && (pick || !dated.length)) {
     for (const l of lines) {
       const t = parseTime(l)
       if (t) {

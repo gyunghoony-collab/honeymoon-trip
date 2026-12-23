@@ -90,3 +90,14 @@ test('여러 PDF에 공통으로 나오는 값을 먼저 고른다', () => {
 test('숙소처럼 항공이 아닌 예약번호는 라벨 바로 뒤 값을 그대로 쓴다', () => {
   assert.equal(parseCode(['Hotel Brunelleschi', 'Confirmation number: 4829301847', 'Room 2BEDRM', 'W1A1AA']), '4829301847')
 })
+
+test('영수증의 발행일·결제 시각은 여행 날짜·시간으로 제안하지 않는다', () => {
+  assert.deepEqual(suggest([RECEIPT_1], RANGE), { code: 'F3YXVR' })
+  assert.deepEqual(suggest([['예약번호 F3YXVR', '발행일', '11DEC26 14:03']], RANGE), { code: 'F3YXVR' })
+  // 여행 직전에 발행돼 날짜가 여행 기간 근처여도
+  assert.deepEqual(suggest([['Issued 22JAN27 14:03', 'KE0927 24JAN27 10:30']], RANGE), { date: '2027-01-24', time: '10:30' })
+  // 여행 날짜가 있으면 발행일이 먼저 나와도 여행 날짜
+  assert.deepEqual(suggest([RECEIPT_1, E_TICKET], RANGE), { code: 'F3YXVR', date: '2027-01-24', time: '10:30' })
+  // 날짜 없이 시간만 있는 입장권은 그대로 제안
+  assert.deepEqual(suggest([['Entry 09:15']], RANGE), { time: '09:15' })
+})
