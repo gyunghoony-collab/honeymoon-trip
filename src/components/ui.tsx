@@ -16,11 +16,20 @@ export function useLast<T>(v: T | null | undefined): T | null | undefined {
 
 // ── 아래에서 올라오는 시트 ─────────────────────────────
 export function Sheet({
-  open, onClose, title, children, footer, full,
-}: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode; full?: boolean }) {
+  open, onClose, title, children, footer, full, hidden,
+}: {
+  open: boolean
+  onClose: () => void
+  title?: ReactNode
+  children: ReactNode
+  footer?: ReactNode
+  full?: boolean
+  /** 위에 다른 화면(사진 크게 보기 등)을 띄우는 동안 잠깐 내려 둠. 뒤로가기 칸은 그대로 둬서 돌아왔을 때도 뒤로가기가 됩니다 */
+  hidden?: boolean
+}) {
   useBackHandler(open, onClose)
   return (
-    <Drawer.Root open={open} onOpenChange={(o) => !o && onClose()} repositionInputs={false}>
+    <Drawer.Root open={open && !hidden} onOpenChange={(o) => !o && onClose()} repositionInputs={false}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <Drawer.Content

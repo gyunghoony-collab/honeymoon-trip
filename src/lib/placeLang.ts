@@ -11,34 +11,51 @@ export const LANGS: Record<string, Lang> = {
   en: { code: 'en', flag: '🌐', name: '영어', ask: 'Please take me to:' },
 }
 const KO: Lang = { code: 'ko', flag: '🇰🇷', name: '한국어', ask: '여기로 가 주세요:' }
+/** 낱말 전체가 맞을 때만 ("Promenade" 안의 rome, "Venice" 안의 nice 는 아님) */
+const words = (latin: string, local: string) => new RegExp(`(?<!\\p{L})(?:${latin})(?!\\p{L})|${local}`, 'giu')
 const CITY_LANG: Array<[RegExp, string]> = [
-  [/italia|italy|milan|milano|밀라노|firenze|florence|피렌체|venezia|venice|베니스|베네치아|roma|rome|로마|napoli|나폴리|como|코모|verona|베로나|pisa|피사/i, 'it'],
-  [/france|paris|파리|nice|니스|lyon|리옹|marseille|마르세유/i, 'fr'],
-  [/españa|spain|madrid|마드리드|barcelona|바르셀로나|sevilla|세비야/i, 'es'],
-  [/deutschland|germany|münchen|munich|뮌헨|berlin|베를린|frankfurt|프랑크푸르트|wien|vienna|비엔나|österreich|austria|zürich|zurich|취리히/i, 'de'],
-  [/japan|日本|tokyo|東京|도쿄|osaka|大阪|오사카|kyoto|교토/i, 'ja'],
+  [words('italia|italy|milan|milano|firenze|florence|venezia|venice|roma|rome|napoli|como|verona|pisa', '이탈리아|밀라노|피렌체|베니스|베네치아|로마|나폴리|코모|베로나|피사'), 'it'],
+  [words('france|paris|nice|lyon|marseille', '프랑스|파리|니스|리옹|마르세유'), 'fr'],
+  [words('españa|spain|madrid|barcelona|sevilla', '스페인|마드리드|바르셀로나|세비야'), 'es'],
+  [words('deutschland|germany|münchen|munich|berlin|frankfurt|wien|vienna|österreich|austria|zürich|zurich', '독일|뮌헨|베를린|프랑크푸르트|비엔나|취리히'), 'de'],
+  [words('japan|tokyo|osaka|kyoto', '日本|東京|도쿄|大阪|오사카|京都|교토'), 'ja'],
 ]
+const KOREA = /대한민국|한국|인천|김포|서울|(?<!\p{L})(korea|incheon|seoul)(?!\p{L})/iu
 /** 좌표로 나라 짐작 (대략적인 사각형: 한국·이탈리아·프랑스) */
 const inBox = (p: Place, [s, w, n, e]: [number, number, number, number]) => p.lat != null && p.lng != null && p.lat >= s && p.lat <= n && p.lng >= w && p.lng <= e
-/** 장소가 있는 나라의 말: 주소 글자 → 좌표 → 일정 도시 순으로 판단 (한국 안이면 한국어) */
+/** 장소가 있는 나라의 말: 주소 글자 → 좌표 → 이름 → 그날 머무는 도시 순으로 판단 (한국 안이면 한국어) */
 export function langForPlace(place: Place, city?: string): Lang {
-  if (/대한민국|south korea|korea/i.test(place.address ?? '') || inBox(place, [33, 124.5, 38.7, 131])) return KO
+  if (KOREA.test(place.address ?? '') || inBox(place, [33, 124.5, 38.7, 131])) return KO
   const byAddr = langFor(place.address)
   if (byAddr !== LANGS.en) return byAddr
   if (inBox(place, [35.4, 6.6, 47.1, 18.6])) return LANGS.it
   if (inBox(place, [41.2, -5.2, 51.2, 9.6])) return LANGS.fr
-  return langFor(city, place.name)
+  if (place.lat == null && KOREA.test(place.name)) return KO // 위치 없이 "인천공항"이라고만 적은 곳
+  const byName = langFor(place.name)
+  return byName !== LANGS.en ? byName : langFor(city)
 }
+/** 글자 속 도시·나라 이름으로 판단. 여러 개면 맨 뒤 것 (주소는 "Rue de Rome, Paris"처럼 도시가 뒤에 옴) */
 export function langFor(...hints: Array<string | undefined>): Lang {
   const text = hints.filter(Boolean).join(' ')
-  for (const [re, code] of CITY_LANG) if (re.test(text)) return LANGS[code]
-  return LANGS.en
+  let best = LANGS.en
+  let at = -1
+  for (const [re, code] of CITY_LANG) for (const m of text.matchAll(re)) if (m.index > at) [best, at] = [LANGS[code], m.index]
+  return best
+}
+
+/** 예약 장소가 있는 도시를 알아볼 날짜. 숙소는 마지막 밤 (체크인 날은 도시를 옮기는 날이라 앞 도시로 적혀 있을 수 있음) */
+export function cityDate(b: { type?: string; date: string; endDate?: string }): string {
+  if (b.type !== 'hotel' || !b.endDate || b.endDate <= b.date) return b.date
+  const d = new Date(b.endDate + 'T00:00:00Z')
+  d.setUTCDate(d.getUTCDate() - 1)
+  return d.toISOString().slice(0, 10)
 }
 
 const HANGUL = /[\uac00-\ud7a3]/
-/** 현지 말 이름을 받아 올 열쇠. 받을 필요가 없으면(현지 말로 적음·위치 없음·한국) 빈 글자 */
+export const isHangul = (s?: string) => HANGUL.test(s ?? '')
+/** 현지 말 이름·주소를 받아 올 열쇠. 한국어로 적었거나 주소가 없는 곳만. 받을 수 없으면(위치 없음·한국) 빈 글자 */
 export function localNameKey(place: Place | null | undefined, city?: string): string {
-  if (!place || place.lat == null || place.lng == null || !HANGUL.test(`${place.name}${place.address ?? ''}`)) return ''
+  if (!place || place.lat == null || place.lng == null || (place.address && !isHangul(place.name + place.address))) return ''
   const { code } = langForPlace(place, city)
   return code === 'ko' || code === 'en' ? '' : `${place.lat.toFixed(5)},${place.lng.toFixed(5)},${code}`
 }

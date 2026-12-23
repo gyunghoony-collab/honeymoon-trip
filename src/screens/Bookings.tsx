@@ -6,6 +6,7 @@ import { patchItem, removeItem, restoreItem, saveItem, useItems } from '../lib/d
 import { addDays, nightsBetween, prettyTime, shortDate } from '../lib/dates'
 import { nightsWithoutStay } from '../lib/overnight'
 import { BOOKING_TYPES, CURRENCIES, directionsUrl, mapsUrl, money } from '../lib/labels'
+import { cityDate } from '../lib/placeLang'
 import { useTrip } from '../lib/trip'
 import { takeParam } from '../lib/deeplink'
 import type { Booking, BookingType, Item, Place } from '../lib/types'
@@ -152,6 +153,7 @@ export function BookingCard({ item, onClick }: { item: Item<'booking'>; onClick:
 
 // ── 예약 자세히 보기 ───────────────────────────────────────
 export function BookingDetailSheet({ item, onClose, onEdit }: { item: Item<'booking'> | null; onClose: () => void; onEdit?: (b: Item<'booking'>) => void }) {
+  const { cityOf } = useTrip()
   const shown = useLast(item)
   const [view, setView] = useState<number | null>(null)
   const [localEdit, setLocalEdit] = useState<BookingEdit | null>(null)
@@ -171,7 +173,7 @@ export function BookingDetailSheet({ item, onClose, onEdit }: { item: Item<'book
   return (
     <>
       {/* 사진·PDF를 크게 보는 동안엔 상세 창을 잠깐 내림 (창이 뷰어의 터치를 막지 않게) */}
-      <Sheet open={!!item && view == null && !show} onClose={onClose} title={b?.title}>
+      <Sheet open={!!item} hidden={view != null || show} onClose={onClose} title={b?.title}>
         {b && t && (
           <div>
             <div className="mb-4 flex items-center gap-3">
@@ -234,7 +236,7 @@ export function BookingDetailSheet({ item, onClose, onEdit }: { item: Item<'book
           </div>
         )}
       </Sheet>
-      <ShowCard place={show && b?.place ? b.place : null} label={b?.type === 'hotel' ? '숙소' : undefined} onClose={() => setShow(false)} />
+      <ShowCard place={show && b?.place ? b.place : null} city={b && cityOf(cityDate(b))} label={b?.type === 'hotel' ? '숙소' : undefined} onClose={() => setShow(false)} />
       <PhotoViewer
         ids={b?.files ?? []}
         index={view}
@@ -279,7 +281,8 @@ function BookingForm({ edit, onClose }: { edit: BookingEdit; onClose: () => void
   const ranged = isHotel || f.type === 'car' || f.type === 'insurance'
 
   const save = async () => {
-    const data = { ...f, title: f.title.trim() || f.place?.name || BOOKING_TYPES[f.type].label }
+    const place = f.place && { ...f.place, address: f.place.address?.trim() || undefined }
+    const data = { ...f, place, title: f.title.trim() || f.place?.name || BOOKING_TYPES[f.type].label }
     await saveItem('booking', tripId, data, edit.id)
     onClose()
   }
@@ -336,6 +339,11 @@ function BookingForm({ edit, onClose }: { edit: BookingEdit; onClose: () => void
           <span className={f.place ? 'truncate' : 'text-faint'}>{f.place?.name ?? '장소 찾기'}</span>
         </button>
       </Field>
+      {f.place && (
+        <Field label="주소" hint="“보여 주기” 카드에 크게 나와요. 바우처에 적힌 대로 현지 말로 적어 주세요">
+          <input className="field" value={f.place.address ?? ''} placeholder="예: Via Roma 1, 50123 Firenze" onChange={(e) => set({ place: { ...f.place!, address: e.target.value } })} />
+        </Field>
+      )}
       <PhotoEditor value={f.files ?? []} onChange={(files) => set({ files })} names={f.fileNames} onNames={(fileNames) => set({ fileNames })} />
       <PdfFill files={f.files ?? []} value={f} range={{ start: trip.data.start, end: trip.data.end }} onApply={set} />
       <Field label="현장에서 낼 돈" hint="예: 도시세 20유로 현장 결제">

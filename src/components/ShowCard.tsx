@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { Navigation, X } from 'lucide-react'
 import { useBackHandler } from '../lib/back'
 import { fetchLocalName, useSavedNames } from '../lib/localName'
-import { LANGS, isSaved, langForPlace, wantedLocalNames } from '../lib/placeLang'
+import { LANGS, isHangul, isSaved, langForPlace, wantedLocalNames } from '../lib/placeLang'
 import { directionsUrl } from '../lib/labels'
 import type { Place } from '../lib/types'
 
@@ -47,8 +47,9 @@ export function ShowCard({ place, city, phone, label, onClose }: { place: Place 
   const lang = place ? langForPlace(place, city) : LANGS.en
   const local = useLocalName(place, city)
   if (!place) return null
-  const shownName = local.name || place.name
-  const shownAddr = local.address || place.address || ''
+  // 현지 말로 적어 둔 것은 그대로 쓰고, 한국어로 적었거나 비어 있을 때만 받아 온 것으로
+  const shownName = (isHangul(place.name) && local.name) || place.name
+  const shownAddr = (place.address && !isHangul(place.address) ? place.address : local.address) || place.address || ''
   const lines = shownAddr.split(/,\s*/).filter(Boolean)
   return createPortal(
     <div className="fixed inset-0 z-[80] flex lg:items-center lg:justify-center lg:bg-black/50 lg:p-8" onClick={onClose}>
@@ -72,7 +73,7 @@ export function ShowCard({ place, city, phone, label, onClose }: { place: Place 
           </p>
         )}
         <p className={big ? 'mt-8 text-[56px] leading-[1.08] font-black break-words lg:text-[48px]' : 'mt-7 text-[42px] leading-[1.1] font-black break-words lg:text-[36px]'}>{shownName}</p>
-        {local.loading && <p className="mt-2 text-[14px] text-[#888]">현지 말 이름을 찾는 중이에요…</p>}
+        {local.loading && <p className="mt-2 text-[14px] text-[#888]">현지 말 이름·주소를 찾는 중이에요…</p>}
         {!local.loading && shownName !== place.name && <p className="mt-2 text-[15px] text-[#888]">내 일정에 적은 이름: {place.name}</p>}
         {lines.length > 0 && (
           <p className={big ? 'mt-6 text-[32px] leading-snug font-semibold' : 'mt-5 text-[25px] leading-snug font-semibold'}>
@@ -83,6 +84,7 @@ export function ShowCard({ place, city, phone, label, onClose }: { place: Place 
             ))}
           </p>
         )}
+        {!shownAddr && !local.loading && <p className="mt-5 text-[14px] text-[#888]">주소가 아직 없어요. {label === '일정 장소' ? '장소를 검색해서 고르면' : '예약 → 고치기 → 주소에 적으면'} 여기에 크게 나와요.</p>}
         {phone && <p className="mt-6 text-[22px] text-[#555]">☎ {phone}</p>}
       </div>
       <div className="pb-safe flex gap-2 px-4 pt-2 pb-4">

@@ -5,6 +5,7 @@ import type { Tab } from '../App'
 import { useItems, useTrips } from '../lib/db'
 import { addDays, diffDays, longDate, nowMinutes, shortDate, sortMinutes } from '../lib/dates'
 import { moveDayBooked } from '../lib/overnight'
+import { cityDate } from '../lib/placeLang'
 import { PLAN_CATS, cityColor, directionsUrl, money } from '../lib/labels'
 import { cityCenter, toKrw, useFx, useWeather, weatherLabel, type DayWeather } from '../lib/live'
 import { useTrip } from '../lib/trip'
@@ -418,7 +419,7 @@ function During({
             오늘 묵는 곳
           </SectionTitle>
           <BookingCard item={stay} onClick={() => onBooking(stay)} />
-          <ShowCard place={show ? (stay.data.place ?? null) : null} city={city} label="오늘 묵는 곳" onClose={() => setShow(false)} />
+          <ShowCard place={show ? (stay.data.place ?? null) : null} city={cityOf(cityDate(stay.data))} label="오늘 묵는 곳" onClose={() => setShow(false)} />
         </>
       )}
 

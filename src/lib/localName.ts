@@ -2,7 +2,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { api } from './api'
 import { useItems } from './db'
-import { isSaved, wantedLocalNames, type SavedName, type Wanted } from './placeLang'
+import { cityDate, isSaved, wantedLocalNames, type SavedName, type Wanted } from './placeLang'
 import { useTrip } from './trip'
 
 const KEY = 'hm-local-names-v1'
@@ -59,7 +59,7 @@ export function useWantedNames(): Wanted[] {
   const plans = useItems('plan', tripId)
   const bookings = useItems('booking', tripId)
   return wantedLocalNames([
-    ...(bookings ?? []).map((b) => ({ place: b.data.place })),
+    ...(bookings ?? []).map((b) => ({ place: b.data.place, city: cityOf(cityDate(b.data)) })),
     ...(plans ?? []).map((p) => ({ place: p.data.place, city: cityOf(p.data.date) })),
   ])
 }
