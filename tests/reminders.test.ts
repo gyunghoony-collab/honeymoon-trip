@@ -102,3 +102,23 @@ test('예약 알림: 2시간 전 + 예약번호 + 바우처, 체크아웃 아침
   const off = dueReminders([b2], 'a', { ...DEFAULT_SETTINGS, booking: 0, checkout: false }, { date: '2027-01-24', min: 8 * 60 + 30 })
   assert.ok(!off.some((x) => x.key.startsWith('booking') || x.key.startsWith('checkout')))
 })
+
+test('야간비행으로 돌아오는 밤·도착일은 알림에서 경고하지 않는다', () => {
+  const b: TripBundle = {
+    id: 't2',
+    trip: { name: '유럽 신혼여행', start: '2027-01-30', end: '2027-02-02', cities: ['파리'], dayCities: { '2027-01-30': '파리' } },
+    plans: [
+      { date: '2027-02-01', time: '21:00', title: 'KE902 파리 → 인천 출발', category: 'flight' },
+      { date: '2027-02-02', time: '17:20', title: '인천공항 도착', category: 'flight' },
+    ],
+    bookings: [
+      { type: 'flight', title: '인천→파리', date: '2027-01-30', time: '13:00', code: 'A1' },
+      { type: 'hotel', title: '파리 호텔', date: '2027-01-30', endDate: '2027-02-01', code: 'H2' },
+      { type: 'flight', title: 'KE902 파리 → 인천', date: '2027-02-01', time: '21:00', code: 'B2' },
+    ],
+    packs: [],
+  }
+  const [r] = dueReminders([b], 'a', DEFAULT_SETTINGS, { date: '2027-01-23', min: 9 * 60 + 1 })
+  assert.doesNotMatch(r.body, /숙소 없는 밤/, '2/1 밤은 비행기 안이에요')
+  assert.doesNotMatch(r.body, /교통편 없는 이동일/, '2/2 도착은 전날 밤 KE902 예약으로 됐어요')
+})

@@ -120,3 +120,43 @@ test('예약 넣기', () => {
   assert.equal(r.changes[0].area, 'booking')
   assert.equal(planPatch(patch, { ...ctx, bookings: [{ id: 'b1', data: (r.writes[0] as { data: Booking }).data }] }).already.length, 1)
 })
+
+test('시작 시간만 옮기면 머무는 시간은 그대로 (끝 시간도 같이 밀림)', () => {
+  const ctx2 = { trip, plans: [plan('2027-01-30', '오르세 미술관', { time: '13:30', endTime: '15:30', slot: '' })], bookings }
+  const r = planPatch(parsePatch('{ "version": 1, "plans": [{"op":"update","date":"2027-01-30","title":"오르세 미술관","set":{"time":"14:20"}}] }'), ctx2)
+  const w = r.writes.find((x) => x.type === 'plan')
+  assert.equal(w?.data.time, '14:20')
+  assert.equal(w?.data.endTime, '16:20', '2시간 머무는 일정이면 끝 시간도 2시간 뒤로')
+  assert.equal(r.changes[0].before, '13:30~15:30 오르세 미술관')
+  assert.equal(r.changes[0].after, '14:20~16:20 오르세 미술관')
+})
+
+test('끝 시간을 직접 적으면 그대로 따른다', () => {
+  const ctx2 = { trip, plans: [plan('2027-01-30', '오르세 미술관', { time: '13:30', endTime: '15:30', slot: '' })], bookings }
+  const r = planPatch(parsePatch('{ "version": 1, "plans": [{"op":"update","date":"2027-01-30","title":"오르세 미술관","set":{"time":"14:20","endTime":"17:00"}}] }'), ctx2)
+  assert.equal(r.writes.find((x) => x.type === 'plan')?.data.endTime, '17:00')
+})
+
+test('끝 시간만 바꾸거나 지울 수도 있다', () => {
+  const ctx2 = { trip, plans: [plan('2027-01-30', '오르세 미술관', { time: '13:30', endTime: '15:30', slot: '' })], bookings }
+  const keep = planPatch(parsePatch('{ "version": 1, "plans": [{"op":"update","date":"2027-01-30","title":"오르세 미술관","set":{"endTime":"16:00"}}] }'), ctx2)
+  assert.equal(keep.writes.find((x) => x.type === 'plan')?.data.time, '13:30')
+  assert.equal(keep.writes.find((x) => x.type === 'plan')?.data.endTime, '16:00')
+  const clear = planPatch(parsePatch('{ "version": 1, "plans": [{"op":"update","date":"2027-01-30","title":"오르세 미술관","set":{"endTime":""}}] }'), ctx2)
+  assert.equal(clear.writes.find((x) => x.type === 'plan')?.data.endTime, '')
+})
+
+test('시간을 지우면 끝 시간도 지워진다', () => {
+  const ctx2 = { trip, plans: [plan('2027-01-30', '오르세 미술관', { time: '13:30', endTime: '15:30', slot: '' })], bookings }
+  const r = planPatch(parsePatch('{ "version": 1, "plans": [{"op":"update","date":"2027-01-30","title":"오르세 미술관","set":{"time":"","slot":"pm"}}] }'), ctx2)
+  const w = r.writes.find((x) => x.type === 'plan')
+  assert.equal(w?.data.time, '')
+  assert.equal(w?.data.endTime, '')
+})
+
+test('끝 시간이 없던 일정은 시작만 옮긴다', () => {
+  const r = planPatch(parsePatch('{ "version": 1, "plans": [{"op":"update","date":"2027-01-31","title":"미슐랭 레스토랑","set":{"time":"12:00"}}] }'), ctx)
+  const w = r.writes.find((x) => x.type === 'plan')
+  assert.equal(w?.data.time, '12:00')
+  assert.equal(w?.data.endTime ?? '', '')
+})

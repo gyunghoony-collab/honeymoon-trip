@@ -116,17 +116,31 @@ export function parsePatch(text: string): Patch {
   return raw as unknown as Patch
 }
 
-const planLabel = (p: Pick<Plan, 'time' | 'slot' | 'title'>) => `${p.time || SLOT_LABEL[p.slot ?? ''] || ''} ${p.title}`.trim()
+const planLabel = (p: Pick<Plan, 'time' | 'endTime' | 'slot' | 'title'>) =>
+  `${p.time ? `${p.time}${p.endTime ? `~${p.endTime}` : ''}` : SLOT_LABEL[p.slot ?? ''] || ''} ${p.title}`.trim()
 const bookingLabel = (b: Pick<Booking, 'time' | 'title'>) => `${b.time ?? ''} ${b.title}`.trim()
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? '') === JSON.stringify(b ?? '')
 
-/** 시간을 정하면 오전/오후/저녁 표시는 지웁니다 (일정 고치기 화면과 같은 규칙) */
-function withTimeRules(next: Plan, set: PlanSet): Plan {
+const toMin = (t: string) => {
+  const [h, m] = t.split(':').map(Number)
+  return h * 60 + (m || 0)
+}
+const toClock = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+
+/** 시간 규칙 (일정 고치기 화면과 같음): 시간을 정하면 오전/오후/저녁 표시는 지우고,
+ *  시작 시간만 옮기면 머무는 시간은 그대로 둡니다 (13:30~15:30 을 14:20 으로 → 14:20~16:20). */
+function withTimeRules(before: Plan, set: PlanSet): Plan {
+  const next: Plan = { ...before, ...set }
   if (set.time && !('slot' in set)) next.slot = ''
   if (set.slot && !('time' in set)) {
     next.time = ''
     next.endTime = ''
   }
+  if (set.time && !('endTime' in set) && before.time && before.endTime) {
+    const stay = (toMin(before.endTime) - toMin(before.time) + 1440) % 1440
+    next.endTime = toClock((toMin(set.time) + stay) % 1440)
+  }
+  if ('time' in set && !set.time) next.endTime = '' // 시작 시간을 지우면 끝 시간도
   return next
 }
 
@@ -210,7 +224,7 @@ export function planPatch(patch: Patch, ctx: { trip: Trip; plans: Row<Plan>[]; b
       }
       const [h] = hit
       const before = h.data
-      const next: Plan = withTimeRules({ ...before, ...op.set }, op.set)
+      const next: Plan = withTimeRules(before, op.set)
       if (typeof op.set.title === 'string') next.title = op.set.title.trim()
       if (same(before, next)) {
         out.already.push(`${op.date} ${op.title}: 이미 바뀌어 있어요`)

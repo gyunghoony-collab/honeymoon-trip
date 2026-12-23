@@ -1,5 +1,6 @@
 // 알림 내용 정하기 (계산만 하는 부분이라 따로 시험할 수 있게 분리)
 // "지금 이 휴대폰(회원·시간대·설정) 기준으로 보낼 알림"을 돌려줍니다. 실제 보내기는 notify.ts.
+import { moveDayBooked, nightsInTransit } from '../src/lib/overnight.ts'
 
 export type MemberId = 'a' | 'b'
 export type NotifySettings = {
@@ -83,11 +84,11 @@ export function tripGaps(b: TripBundle, member: MemberId) {
     const n = Math.max(1, diffDays(bk.date, bk.endDate || bk.date))
     for (let i = 0; i < n; i++) covered.add(addDays(bk.date, i))
   }
+  for (const d of nightsInTransit(b.plans, b.bookings)) covered.add(d) // 야간비행 하는 밤은 숙소가 필요 없음
   const nights = days.filter((d) => d < t.end && !covered.has(d))
   // 교통편 없는 이동일 (첫날·마지막 날·도시가 바뀌는 날)
-  const MOVE = new Set(['flight', 'train', 'bus', 'car'])
   const moveDays = days.filter((d, i) => i === 0 || (i === days.length - 1 && d === t.end) || (i > 0 && cityOf(d) && cityOf(days[i - 1]) && cityOf(d) !== cityOf(days[i - 1])))
-  const moves = moveDays.filter((d) => !b.bookings.some((bk) => MOVE.has(bk.type) && (bk.date === d || bk.endDate === d)))
+  const moves = moveDays.filter((d) => !moveDayBooked(b.plans, b.bookings, d))
   const food = b.plans.filter((p) => p.date && p.category === 'food' && !p.place?.name).length
   const docs = b.bookings.filter((bk) => bk.type !== 'insurance' && !bk.code?.trim() && !(bk.files ?? []).length).length
   const packs = b.packs.filter((p) => !p.done && (p.owner === member || p.owner === 'both'))

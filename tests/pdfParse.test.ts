@@ -32,3 +32,16 @@ test('전자항공권 한 장에서 제안', () => {
   const lines = ['KOREAN AIR · E-TICKET RECEIPT', 'Issued 12/11/2026', 'Booking Reference: K7XQ2P', 'ICN → MXP · KE927 · 24JAN27 10:30', 'Baggage: 1PC 23KG']
   assert.deepEqual(suggest(lines, { start: '2027-01-24', end: '2027-02-02' }), { code: 'K7XQ2P', date: '2027-01-24', time: '10:30' })
 })
+
+test('대한항공 e-티켓: 라벨 글자를 예약번호로 잘못 읽지 않는다', () => {
+  assert.equal(parseCode(['예약번호 (Booking Reference)', 'K7XQ2P']), 'K7XQ2P')
+  assert.equal(parseCode(['예약번호(Booking Reference) : ABCDEF']), 'ABCDEF')
+  assert.equal(parseCode(['Booking Reference / 예약번호', 'QRSTUV']), 'QRSTUV')
+  assert.equal(parseCode(['Reservation Number', 'Confirmation', 'ABCDEF']), 'ABCDEF')
+  assert.equal(parseCode(['예약번호 (Booking Reference)', '항공권번호 (Ticket Number)']), null)
+})
+
+test('대한항공 e-티켓 한 장에서 제안', () => {
+  const lines = ['KOREAN AIR', '전자항공권 확인증 / e-Ticket Itinerary & Receipt', '예약번호 (Booking Reference)', 'K7XQ2P', 'KE902  01FEB27  CDG PARIS  21:00  ICN SEOUL  17:20+1']
+  assert.deepEqual(suggest(lines, { start: '2027-01-24', end: '2027-02-02' }), { code: 'K7XQ2P', date: '2027-02-01', time: '21:00' })
+})

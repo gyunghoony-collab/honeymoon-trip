@@ -4,6 +4,7 @@ import { ArrowRight, BedDouble, MoonStar, CalendarDays, ChevronDown, ChevronRigh
 import type { Tab } from '../App'
 import { useItems, useTrips } from '../lib/db'
 import { addDays, diffDays, longDate, nowMinutes, shortDate, sortMinutes } from '../lib/dates'
+import { moveDayBooked } from '../lib/overnight'
 import { PLAN_CATS, cityColor, directionsUrl, money } from '../lib/labels'
 import { cityCenter, toKrw, useFx, useWeather, weatherLabel, type DayWeather } from '../lib/live'
 import { useTrip } from '../lib/trip'
@@ -93,7 +94,7 @@ function Before({
   const t = trip.data
   const gaps = useGaps(plans, bookings)
   const dday = diffDays(today, t.start)
-  const missing = missingNights(bookings, t.start, t.end)
+  const missing = missingNights(bookings, t.start, t.end, plans)
   const emptyDays = days.filter((d) => !(plans ?? []).some((p) => p.data.date === d))
   // 마지막 일정이 숙소(·공항·집)가 아닌 날: 동선이 숙소로 끝나야 하루가 닫힌다고 봄
   const openDays = useMemo(() => {
@@ -299,7 +300,6 @@ function useGaps(plans?: Item<'plan'>[], bookings?: Item<'booking'>[]) {
   const { trip, days, cityOf } = useTrip()
   const t = trip.data
   return useMemo(() => {
-    const MOVE = new Set(['flight', 'train', 'bus', 'car'])
     const list: Array<{ date: string; label: string }> = []
     days.forEach((d, i) => {
       const prev = i === 0 ? '' : cityOf(days[i - 1])
@@ -312,7 +312,9 @@ function useGaps(plans?: Item<'plan'>[], bookings?: Item<'booking'>[]) {
       else if (cur && prev && cur !== prev) label = `${prev} → ${cur}`
       if (label) list.push({ date: d, label })
     })
-    const moves = list.filter((m) => !(bookings ?? []).some((b) => MOVE.has(b.data.type) && (b.data.date === m.date || b.data.endDate === m.date)))
+    const planData = (plans ?? []).map((p) => p.data)
+    const bookingData = (bookings ?? []).map((b) => b.data)
+    const moves = list.filter((m) => !moveDayBooked(planData, bookingData, m.date))
     const food = sortPlans((plans ?? []).filter((p) => p.data.date && p.data.category === 'food' && !p.data.place?.name)).sort((a, b) => a.data.date.localeCompare(b.data.date))
     const docs = (bookings ?? []).filter((b) => b.data.type !== 'insurance' && !b.data.code?.trim() && !(b.data.files ?? []).length)
     return { moves, moveDays: list.length, food, docs }

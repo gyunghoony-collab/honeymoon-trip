@@ -38,16 +38,22 @@ export function parseTime(s: string): string | null {
 const CODE_LABEL =
   /(booking\s*(reference|ref\.?|number|no\.?|code)|reservation\s*(number|no\.?|code)|confirmation\s*(number|no\.?|code)?|record\s*locator|pnr|예약\s*번호|예약\s*코드|확인\s*번호|codice\s*(di\s*)?(prenotazione|biglietto)|n\.?\s*prenotazione|référence|numéro\s*de\s*réservation|buchungsnummer)/i
 
-/** 예약번호: "Booking Reference: K7XQ2P" 같은 줄에서 라벨 뒤 글자 */
+/** 예약번호가 아니라 라벨·설명인 글자 (대한항공 e-티켓의 "예약번호 (Booking Reference)" 처럼 괄호 안 설명) */
+const NOT_CODE =
+  /^(BOOKING|REFERENCE|RESERVATION|RESERVATIONS|CONFIRMATION|NUMBER|CODE|RECORD|LOCATOR|TICKET|ETICKET|ITINERARY|RECEIPT|PASSENGER|FLIGHT|AIRLINE|DEPARTURE|ARRIVAL|CODICE|PRENOTAZIONE|BIGLIETTO|NUMERO|REFERENCIA|BUCHUNGSNUMMER)$/
+
+const codeTokens = (s: string) => [...s.matchAll(/[A-Z0-9][A-Z0-9-]{4,15}/gi)].map((m) => m[0].toUpperCase())
+
+/** 예약번호: "Booking Reference: K7XQ2P" 같은 줄에서 라벨 뒤 글자 (라벨 글자 자체는 건너뜀) */
 export function parseCode(lines: string[]): string | null {
   for (let i = 0; i < lines.length; i++) {
-    const l = lines[i]
-    const m = CODE_LABEL.exec(l)
+    const m = CODE_LABEL.exec(lines[i])
     if (!m) continue
-    const after = l.slice(m.index + m[0].length)
-    const hit = /([A-Z0-9][A-Z0-9-]{4,15})/i.exec(after.replace(/^[\s:#.-]+/, ''))
-    const cand = hit?.[1] ?? (lines[i + 1] ? /^\s*([A-Z0-9][A-Z0-9-]{4,15})\b/i.exec(lines[i + 1])?.[1] : undefined)
-    if (cand && /\d|^[A-Z]{5,8}$/.test(cand.toUpperCase())) return cand.toUpperCase()
+    const after = lines[i].slice(m.index + m[0].length)
+    for (const cand of [...codeTokens(after), ...codeTokens(lines[i + 1] ?? '')]) {
+      if (NOT_CODE.test(cand)) continue
+      if (/\d|^[A-Z]{5,8}$/.test(cand)) return cand
+    }
   }
   return null
 }

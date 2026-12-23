@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Copy, MapPin, Maximize2, Navigation, Pencil, Plus, Ticket, Trash2, TriangleAlert, Wallet } from 'lucide-react'
 import { patchItem, removeItem, restoreItem, saveItem, useItems } from '../lib/db'
 import { addDays, nightsBetween, prettyTime, shortDate } from '../lib/dates'
+import { nightsInTransit } from '../lib/overnight'
 import { BOOKING_TYPES, CURRENCIES, directionsUrl, mapsUrl, money } from '../lib/labels'
 import { useTrip } from '../lib/trip'
 import { takeParam } from '../lib/deeplink'
@@ -17,7 +18,8 @@ import { PdfFill } from '../components/PdfFill'
 import { Btn, Card, CatDot, Chips, Empty, Fab, Field, SectionTitle, Sheet, FormActions, useLast } from '../components/ui'
 
 /** 숙소 예약이 없는 밤 */
-export function missingNights(bookings: Item<'booking'>[] | undefined, start: string, end: string) {
+/** 숙소 예약이 없는 밤. 야간비행처럼 이동하며 보내는 밤은 뺍니다 */
+export function missingNights(bookings: Item<'booking'>[] | undefined, start: string, end: string, plans?: Item<'plan'>[]) {
   if (!bookings || !start || !end) return []
   const covered = new Set<string>()
   for (const b of bookings) {
@@ -25,6 +27,7 @@ export function missingNights(bookings: Item<'booking'>[] | undefined, start: st
     const n = Math.max(1, nightsBetween(b.data.date, b.data.endDate || b.data.date))
     for (let i = 0; i < n; i++) covered.add(addDays(b.data.date, i))
   }
+  for (const d of nightsInTransit(plans?.map((p) => p.data), bookings.map((b) => b.data))) covered.add(d)
   const out: string[] = []
   for (let d = start; d < end; d = addDays(d, 1)) if (!covered.has(d)) out.push(d)
   return out

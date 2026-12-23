@@ -15,6 +15,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY server ./server
+# 서버도 함께 쓰는 계산 파일들 (예: src/lib/overnight.ts 야간비행 판단)
+COPY src/lib ./src/lib
 # 데이터(SQLite 파일·사진)는 Railway 볼륨 /data 에 저장됩니다 (DATA_DIR=/data)
 EXPOSE 8787
 CMD ["node", "--experimental-strip-types", "--no-warnings", "server/index.ts"]
